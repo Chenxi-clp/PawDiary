@@ -86,7 +86,7 @@ class ExpenseViewModel(private val app: PawApp) : ViewModel() {
 }
 
 @Composable
-fun ExpenseScreen() {
+fun ExpenseScreen(onBack: () -> Unit) {
     val vm = pawViewModel { ExpenseViewModel(it) }
     val month by vm.month.collectAsStateWithLifecycle()
     val expenses by vm.expenses.collectAsStateWithLifecycle()
@@ -101,6 +101,7 @@ fun ExpenseScreen() {
 
     PawScaffold(
         title = "花费记账",
+        onBack = onBack,
         floatingActionButton = { AddFab("记一笔") { editing = vm.newExpense() } },
     ) { padding ->
         LazyColumn(contentPadding = listPadding(padding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -213,7 +214,7 @@ private fun ExpenseRow(expense: Expense, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ExpenseEditor(
+fun ExpenseEditor(
     initial: Expense,
     onDismiss: () -> Unit,
     onSave: (Expense) -> Unit,

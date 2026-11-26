@@ -7,6 +7,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
+/** 底部中间「记一笔」按钮的黄色和爪印颜色（深浅模式都用这一套） */
+val PawYellow = Color(0xFFFFC93C)
+val PawBrown = Color(0xFF5B3A12)
+
 // 暖橙色 + 奶油底色，温暖一点
 private val LightColors = lightColorScheme(
     primary = Color(0xFFE8751A),

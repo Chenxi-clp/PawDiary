@@ -20,6 +20,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -43,6 +44,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.pawdiary.app.PawApp
+import com.pawdiary.app.data.BodySize
 import com.pawdiary.app.data.HealthRecord
 import com.pawdiary.app.data.HealthType
 import com.pawdiary.app.data.WeightRecord
@@ -74,32 +76,42 @@ class HealthViewModel(private val app: PawApp) : ViewModel() {
     private val dog = app.currentDogState(viewModelScope)
     val records = app.currentDog().forDog(emptyList()) { app.db.healthDao().observe(it) }.toState(viewModelScope, emptyList())
     val weights = app.currentDog().forDog(emptyList()) { app.db.weightDao().observe(it) }.toState(viewModelScope, emptyList())
+    val sizes = app.currentDog().forDog(emptyList()) { app.db.bodySizeDao().observe(it) }.toState(viewModelScope, emptyList())
 
     fun newRecord(): HealthRecord? =
         dog.value?.let { HealthRecord(dogId = it.id, type = HealthType.VACCINE, title = "", date = LocalDate.now()) }
 
     fun newWeight(): WeightRecord? = dog.value?.let { WeightRecord(dogId = it.id, date = LocalDate.now(), weightKg = 0.0) }
+    fun newSize(): BodySize? = dog.value?.let { BodySize(dogId = it.id, date = LocalDate.now()) }
 
     fun saveRecord(record: HealthRecord, cost: Double?) = viewModelScope.launch { app.db.saveHealthRecord(record, cost) }
     fun deleteRecord(record: HealthRecord) = viewModelScope.launch { app.db.healthDao().delete(record) }
     fun saveWeight(record: WeightRecord) = viewModelScope.launch { app.db.weightDao().upsert(record) }
     fun deleteWeight(record: WeightRecord) = viewModelScope.launch { app.db.weightDao().delete(record) }
+    fun saveSize(size: BodySize) = viewModelScope.launch { app.db.bodySizeDao().upsert(size) }
+    fun deleteSize(size: BodySize) = viewModelScope.launch { app.db.bodySizeDao().delete(size) }
 }
 
 @Composable
-fun HealthScreen() {
+fun HealthScreen(onOpenVetSummary: () -> Unit) {
     val vm = pawViewModel { HealthViewModel(it) }
     val records by vm.records.collectAsStateWithLifecycle()
     val weights by vm.weights.collectAsStateWithLifecycle()
+    val sizes by vm.sizes.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var editingRecord by remember { mutableStateOf<HealthRecord?>(null) }
     var editingWeight by remember { mutableStateOf<WeightRecord?>(null) }
+    var editingSize by remember { mutableStateOf<BodySize?>(null) }
 
     PawScaffold(
         title = "健康",
+        actions = { TextButton(onClick = onOpenVetSummary) { Text("📋 就医摘要") } },
         floatingActionButton = {
-            if (tab == 0) AddFab("添加记录") { editingRecord = vm.newRecord() }
-            else AddFab("记体重") { editingWeight = vm.newWeight() }
+            when (tab) {
+                0 -> AddFab("添加记录") { editingRecord = vm.newRecord() }
+                1 -> AddFab("记体重") { editingWeight = vm.newWeight() }
+                else -> AddFab("记尺寸") { editingSize = vm.newSize() }
+            }
         },
     ) { padding ->
         Column(Modifier.padding(top = padding.calculateTopPadding())) {
@@ -107,9 +119,13 @@ fun HealthScreen() {
                 val unselected = MaterialTheme.colorScheme.onSurfaceVariant
                 Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("健康记录") }, unselectedContentColor = unselected)
                 Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("体重") }, unselectedContentColor = unselected)
+                Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("尺寸") }, unselectedContentColor = unselected)
             }
-            if (tab == 0) RecordList(records, onClick = { editingRecord = it })
-            else WeightList(weights, onClick = { editingWeight = it })
+            when (tab) {
+                0 -> RecordList(records, onClick = { editingRecord = it })
+                1 -> WeightList(weights, onClick = { editingWeight = it })
+                else -> BodySizeList(sizes, onClick = { editingSize = it })
+            }
         }
     }
 
@@ -127,6 +143,14 @@ fun HealthScreen() {
             onDismiss = { editingWeight = null },
             onSave = { vm.saveWeight(it); editingWeight = null },
             onDelete = if (record.id != 0L) ({ vm.deleteWeight(record); editingWeight = null }) else null,
+        )
+    }
+    editingSize?.let { size ->
+        BodySizeEditor(
+            initial = size,
+            onDismiss = { editingSize = null },
+            onSave = { vm.saveSize(it); editingSize = null },
+            onDelete = if (size.id != 0L) ({ vm.deleteSize(size); editingSize = null }) else null,
         )
     }
 }
@@ -203,7 +227,7 @@ private fun RecordCard(record: HealthRecord, onClick: () -> Unit) {
 }
 
 @Composable
-private fun HealthRecordEditor(
+fun HealthRecordEditor(
     initial: HealthRecord,
     onDismiss: () -> Unit,
     onSave: (HealthRecord, Double?) -> Unit,
@@ -388,7 +412,7 @@ private fun WeightChart(points: List<WeightRecord>) {
 }
 
 @Composable
-private fun WeightEditor(
+fun WeightEditor(
     initial: WeightRecord,
     onDismiss: () -> Unit,
     onSave: (WeightRecord) -> Unit,

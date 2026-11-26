@@ -18,6 +18,20 @@ fun formatDate(date: LocalDate): String = date.format(DATE)
 fun formatTime(time: LocalTime): String = time.format(TIME)
 fun formatTime(time: LocalDateTime): String = time.format(TIME)
 
+/** 周一 … 周日 */
+fun weekdayName(date: LocalDate): String = WEEKDAYS[date.dayOfWeek.value - 1]
+
+/** 11月22日（不是今年的带上年份） */
+fun monthDay(date: LocalDate, today: LocalDate = LocalDate.now()): String =
+    if (date.year == today.year) "${date.monthValue}月${date.dayOfMonth}日" else "${date.year}年${date.monthValue}月${date.dayOfMonth}日"
+
+/** 今天 / 昨天 / 3 天前 */
+fun daysAgoText(date: LocalDate, today: LocalDate = LocalDate.now()): String = when (val d = daysBetween(date, today)) {
+    0L -> "今天"
+    1L -> "昨天"
+    else -> "$d 天前"
+}
+
 /** 今天 / 昨天 / 11月22日 周六 / 2025年3月1日 周六 */
 fun friendlyDate(date: LocalDate, today: LocalDate = LocalDate.now()): String = when (date) {
     today -> "今天"

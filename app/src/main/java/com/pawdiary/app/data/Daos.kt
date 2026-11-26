@@ -68,6 +68,42 @@ interface DailyDao {
 }
 
 @Dao
+interface GoalDao {
+    @Query("SELECT * FROM daily_goals WHERE dogId = :dogId")
+    fun observe(dogId: Long): Flow<List<DailyGoal>>
+
+    @Upsert
+    suspend fun upsert(goal: DailyGoal)
+
+    @Delete
+    suspend fun delete(goal: DailyGoal)
+}
+
+@Dao
+interface MilestoneDao {
+    @Query("SELECT * FROM milestones WHERE dogId = :dogId ORDER BY date ASC, id ASC")
+    fun observe(dogId: Long): Flow<List<Milestone>>
+
+    @Upsert
+    suspend fun upsert(milestone: Milestone)
+
+    @Delete
+    suspend fun delete(milestone: Milestone)
+}
+
+@Dao
+interface BodySizeDao {
+    @Query("SELECT * FROM body_sizes WHERE dogId = :dogId ORDER BY date ASC, id ASC")
+    fun observe(dogId: Long): Flow<List<BodySize>>
+
+    @Upsert
+    suspend fun upsert(size: BodySize)
+
+    @Delete
+    suspend fun delete(size: BodySize)
+}
+
+@Dao
 interface AlbumDao {
     @Query("SELECT * FROM album_items WHERE dogId = :dogId ORDER BY takenAt DESC, id DESC")
     fun observe(dogId: Long): Flow<List<AlbumItem>>

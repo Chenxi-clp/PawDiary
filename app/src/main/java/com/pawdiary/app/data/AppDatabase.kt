@@ -17,10 +17,13 @@ import java.time.ZoneOffset
 const val DB_NAME = "pawdiary.db"
 
 // 改了表结构就要加 1，并写对应的数据迁移
-const val DB_VERSION = 2
+const val DB_VERSION = 3
 
 @Database(
-    entities = [Dog::class, HealthRecord::class, WeightRecord::class, DailyLog::class, AlbumItem::class, Expense::class, Reminder::class],
+    entities = [
+        Dog::class, HealthRecord::class, WeightRecord::class, DailyLog::class, AlbumItem::class, Expense::class, Reminder::class,
+        DailyGoal::class, Milestone::class, BodySize::class,
+    ],
     version = DB_VERSION,
     exportSchema = true,
 )
@@ -33,12 +36,15 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun albumDao(): AlbumDao
     abstract fun expenseDao(): ExpenseDao
     abstract fun reminderDao(): ReminderDao
+    abstract fun goalDao(): GoalDao
+    abstract fun milestoneDao(): MilestoneDao
+    abstract fun bodySizeDao(): BodySizeDao
 
     companion object {
         // 注意：以后改表结构时要写数据迁移（Migration），千万不要用 fallbackToDestructiveMigration，那样会清空用户数据
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, DB_NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }
@@ -67,6 +73,17 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
             }
         }
         db.execSQL("DROP TABLE moments")
+    }
+}
+
+/** 2 → 3：新增日常频率目标、狗狗的第一次、身体尺寸三张表，原有数据不动 */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `daily_goals` (`dogId` INTEGER NOT NULL, `type` TEXT NOT NULL, `period` TEXT NOT NULL, `amount` INTEGER NOT NULL, PRIMARY KEY(`dogId`, `type`), FOREIGN KEY(`dogId`) REFERENCES `dogs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `milestones` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dogId` INTEGER NOT NULL, `emoji` TEXT NOT NULL, `title` TEXT NOT NULL, `date` INTEGER NOT NULL, `note` TEXT NOT NULL, `photo` TEXT, FOREIGN KEY(`dogId`) REFERENCES `dogs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_milestones_dogId` ON `milestones` (`dogId`)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `body_sizes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dogId` INTEGER NOT NULL, `date` INTEGER NOT NULL, `chestCm` REAL, `neckCm` REAL, `lengthCm` REAL, FOREIGN KEY(`dogId`) REFERENCES `dogs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_body_sizes_dogId` ON `body_sizes` (`dogId`)")
     }
 }
 

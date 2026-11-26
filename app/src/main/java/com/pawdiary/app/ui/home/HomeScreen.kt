@@ -45,6 +45,8 @@ import com.pawdiary.app.PawApp
 import com.pawdiary.app.data.DailyLog
 import com.pawdiary.app.data.DailyType
 import com.pawdiary.app.data.Dog
+import com.pawdiary.app.data.GoalStatus
+import com.pawdiary.app.data.goalStatus
 import com.pawdiary.app.data.Reminder
 import com.pawdiary.app.data.completeReminder
 import com.pawdiary.app.ui.common.DogAvatar
@@ -63,7 +65,9 @@ import com.pawdiary.app.ui.common.pawViewModel
 import com.pawdiary.app.ui.common.toState
 import com.pawdiary.app.ui.daily.DailyLogEditor
 import com.pawdiary.app.ui.daily.DailyLogRow
+import com.pawdiary.app.ui.daily.GoalStatusRow
 import com.pawdiary.app.ui.reminders.ReminderRow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -82,19 +86,37 @@ class HomeViewModel(private val app: PawApp) : ViewModel() {
     val monthExpense = dog.forDog(0.0) { db.expenseDao().observeSum(it, monthStart, monthStart.plusMonths(1)) }.toState(viewModelScope, 0.0)
     val albumCount = dog.forDog(0) { db.albumDao().observeCount(it) }.toState(viewModelScope, 0)
 
+    /** 频率目标的进度，最需要处理的排前面 */
+    val goalStatuses = dog.forDog(emptyList()) { id ->
+        combine(db.goalDao().observe(id), db.dailyDao().observe(id)) { goals, logs ->
+            val now = LocalDate.now()
+            goals.map { goalStatus(it, logs, now) }.sortedWith(compareBy({ it.urgency }, { it.goal.type }))
+        }
+    }.toState(viewModelScope, emptyList())
+
     fun saveLog(log: DailyLog) = viewModelScope.launch { db.dailyDao().upsert(log) }
     fun deleteLog(log: DailyLog) = viewModelScope.launch { db.dailyDao().delete(log) }
     fun complete(reminder: Reminder) = viewModelScope.launch { db.completeReminder(reminder) }
 }
 
 @Composable
-fun HomeScreen(dog: Dog, onEditProfile: () -> Unit, onOpenReminders: () -> Unit, onOpenSettings: () -> Unit) {
+fun HomeScreen(
+    dog: Dog,
+    onEditProfile: () -> Unit,
+    onOpenReminders: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenExpense: () -> Unit,
+    onOpenGoals: () -> Unit,
+    onOpenHealth: () -> Unit,
+    onOpenAlbum: () -> Unit,
+) {
     val vm = pawViewModel { HomeViewModel(it) }
     val todayLogs by vm.todayLogs.collectAsStateWithLifecycle()
     val reminders by vm.reminders.collectAsStateWithLifecycle()
     val latestWeight by vm.latestWeight.collectAsStateWithLifecycle()
     val monthExpense by vm.monthExpense.collectAsStateWithLifecycle()
     val albumCount by vm.albumCount.collectAsStateWithLifecycle()
+    val goalStatuses by vm.goalStatuses.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<DailyLog?>(null) }
 
     val today = LocalDate.now()
@@ -115,9 +137,9 @@ fun HomeScreen(dog: Dog, onEditProfile: () -> Unit, onOpenReminders: () -> Unit,
             item { DogCard(dog, onEditProfile) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatCard("最新体重", latestWeight?.let { "${formatNumber(it.weightKg)} kg" } ?: "—", Modifier.weight(1f))
-                    StatCard("本月花费", formatMoney(monthExpense), Modifier.weight(1f))
-                    StatCard("相册", "$albumCount 个", Modifier.weight(1f))
+                    StatCard("最新体重", latestWeight?.let { "${formatNumber(it.weightKg)} kg" } ?: "—", Modifier.weight(1f), onOpenHealth)
+                    StatCard("本月花费", formatMoney(monthExpense), Modifier.weight(1f), onOpenExpense)
+                    StatCard("相册", "$albumCount 个", Modifier.weight(1f), onOpenAlbum)
                 }
             }
             item {
@@ -127,6 +149,13 @@ fun HomeScreen(dog: Dog, onEditProfile: () -> Unit, onOpenReminders: () -> Unit,
                         editing = DailyLog(dogId = dog.id, type = type, time = LocalDateTime.now().withSecond(0).withNano(0))
                     },
                     onLogClick = { editing = it },
+                )
+            }
+            item {
+                GoalCard(
+                    goalStatuses,
+                    onAdd = { type -> editing = DailyLog(dogId = dog.id, type = type, time = LocalDateTime.now().withSecond(0).withNano(0)) },
+                    onOpenGoals = onOpenGoals,
                 )
             }
             item { ReminderCard(reminders.take(3), onDone = vm::complete, onSeeAll = onOpenReminders) }
@@ -193,10 +222,10 @@ private fun DogCard(dog: Dog, onEdit: () -> Unit) {
 }
 
 @Composable
-private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
-    PawCard(modifier) {
+private fun StatCard(label: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    PawCard(modifier, onClick = onClick) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 14.dp)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("$label ›", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
             Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
         }
@@ -256,6 +285,28 @@ private fun QuickButton(type: DailyType, count: Int, modifier: Modifier = Modifi
         }
         Spacer(Modifier.height(4.dp))
         Text(type.label, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** 坚持打卡：频率目标的进度（只在这里提醒，不发手机通知） */
+@Composable
+private fun GoalCard(statuses: List<GoalStatus>, onAdd: (DailyType) -> Unit, onOpenGoals: () -> Unit) {
+    PawCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(vertical = 8.dp)) {
+            SectionTitle("坚持打卡", Modifier.padding(start = 16.dp, end = 4.dp)) {
+                TextButton(onClick = onOpenGoals) { Text(if (statuses.isEmpty()) "去设置" else "设置") }
+            }
+            if (statuses.isEmpty()) {
+                Text(
+                    "给遛狗、洗澡这些事定个频率，比如每天遛 2 次、每 14 天洗一次澡，这里会显示进度，该做的时候提醒你。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            } else {
+                statuses.forEach { status -> GoalStatusRow(status, onAdd = { onAdd(status.goal.type) }) }
+            }
+        }
     }
 }
 

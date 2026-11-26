@@ -161,7 +161,7 @@ class AlbumViewModel(private val app: PawApp) : ViewModel() {
 }
 
 @Composable
-fun AlbumScreen() {
+fun AlbumScreen(onOpenCompare: () -> Unit) {
     val vm = pawViewModel { AlbumViewModel(it) }
     val all by vm.items.collectAsStateWithLifecycle()
     val dog by vm.dog.collectAsStateWithLifecycle()
@@ -193,6 +193,8 @@ fun AlbumScreen() {
                 IconButton(onClick = { confirmDelete = shown.filter { it.id in selected } }) {
                     Icon(Icons.Filled.Delete, contentDescription = "删除")
                 }
+            } else {
+                TextButton(onClick = onOpenCompare) { Text("🔍 那时和现在") }
             }
         },
         floatingActionButton = {

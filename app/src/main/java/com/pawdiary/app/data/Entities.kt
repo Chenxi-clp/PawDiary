@@ -68,6 +68,22 @@ data class WeightRecord(
     val weightKg: Double,
 )
 
+/** 身体尺寸，买衣服、项圈、胸背带时用。三项都可以不填 */
+@Entity(
+    tableName = "body_sizes",
+    foreignKeys = [ForeignKey(entity = Dog::class, parentColumns = ["id"], childColumns = ["dogId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("dogId")],
+)
+data class BodySize(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val dogId: Long,
+    val date: LocalDate,
+    val chestCm: Double? = null,
+    val neckCm: Double? = null,
+    /** 体长：脖子根到尾巴根，也就是买衣服说的「背长」 */
+    val lengthCm: Double? = null,
+)
+
 // ---------------- 日常打卡 ----------------
 
 enum class DailyType(val label: String, val emoji: String, val hint: String, val hasDuration: Boolean = false) {
@@ -94,6 +110,46 @@ data class DailyLog(
     val durationMin: Int? = null,
     val distanceKm: Double? = null,
     val note: String = "",
+)
+
+enum class GoalPeriod(val label: String) {
+    DAY("每天"),
+    WEEK("每周"),
+    MONTH("每月"),
+    /** 每隔几天一次，比如洗澡、美容 */
+    INTERVAL("每隔几天"),
+}
+
+/** 日常事项的频率目标，每种事项最多一个。只在首页显示进度，不发通知 */
+@Entity(
+    tableName = "daily_goals",
+    primaryKeys = ["dogId", "type"],
+    foreignKeys = [ForeignKey(entity = Dog::class, parentColumns = ["id"], childColumns = ["dogId"], onDelete = ForeignKey.CASCADE)],
+)
+data class DailyGoal(
+    val dogId: Long,
+    val type: DailyType,
+    val period: GoalPeriod,
+    /** 每天 / 每周 / 每月几次；「每隔几天」时是间隔的天数 */
+    val amount: Int,
+)
+
+// ---------------- 狗狗的第一次 ----------------
+
+@Entity(
+    tableName = "milestones",
+    foreignKeys = [ForeignKey(entity = Dog::class, parentColumns = ["id"], childColumns = ["dogId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("dogId")],
+)
+data class Milestone(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val dogId: Long,
+    val emoji: String,
+    val title: String,
+    val date: LocalDate,
+    val note: String = "",
+    /** 配的照片文件名（和相册分开存一份，删相册不影响这里） */
+    val photo: String? = null,
 )
 
 // ---------------- 相册 ----------------
