@@ -68,9 +68,10 @@ class BackupViewModel(private val app: PawApp) : ViewModel() {
     fun export(target: Uri) = viewModelScope.launch {
         busy = "正在备份…"
         message = try {
-            val photos = Backup.export(app, target)
+            val (photos, videos) = Backup.export(app, target)
             lastBackup = Backup.lastBackupDate(app)
-            "备份完成（含 $photos 张照片）。\n建议把这个文件发到微信「文件传输助手」或存到网盘，换手机时用「从备份恢复」导入。"
+            val media = if (videos > 0) "$photos 张照片、$videos 段视频" else "$photos 张照片"
+            "备份完成（含 $media）。\n建议把这个文件发到微信「文件传输助手」或存到网盘，换手机时用「从备份恢复」导入。"
         } catch (e: Exception) {
             "备份失败：${e.message ?: "未知错误"}"
         }
