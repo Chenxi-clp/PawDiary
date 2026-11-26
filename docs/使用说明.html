@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汪汪日记使用说明</title>
+<style>
+  :root { --plum: #3B2D3A; --pink: #FED2DE; --pinkd: #E06A8B; --yellow: #FEF1C2; --mint: #DBF5EA; --blue: #DBEAFF; --gray: #6F6569; --bg: #FDF6F6; }
+  @page { size: A4; margin: 14mm 13mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--plum); font: 15px/1.7 -apple-system, "PingFang SC", "Noto Sans CJK SC", sans-serif; }
+  .page { max-width: 760px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 30px; margin: 0 0 4px; font-weight: 900; }
+  .sub { color: var(--gray); margin: 0 0 20px; }
+  h2 { font-size: 20px; margin: 28px 0 10px; padding-left: 10px; border-left: 6px solid var(--pinkd); break-after: avoid; }
+  h3 { font-size: 16px; margin: 16px 0 6px; break-after: avoid; }
+  p { margin: 6px 0; }
+  ol, ul { margin: 6px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+  .card { background: #fff; border-radius: 16px; padding: 12px 16px; margin: 10px 0; box-shadow: 0 4px 0 #F4E2E6; break-inside: avoid; }
+  .tip { background: var(--yellow); border-radius: 14px; padding: 10px 14px; margin: 10px 0; break-inside: avoid; }
+  .warn { background: var(--pink); border-radius: 14px; padding: 10px 14px; margin: 10px 0; break-inside: avoid; }
+  .path { display: inline; background: var(--blue); border-radius: 6px; padding: 1px 6px; font-weight: 600; white-space: normal; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .two .card { margin: 0; }
+  @media (max-width: 560px) { .two { grid-template-columns: 1fr; } }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; break-inside: avoid; }
+  td, th { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px dashed #F2E3E8; }
+  th { background: var(--pink); white-space: nowrap; }
+  td:first-child { white-space: nowrap; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>🐾 汪汪日记 使用说明</h1>
+<p class="sub">适用版本 1.6 · 安卓手机（小米、OPPO、vivo、荣耀、三星等）和华为手机</p>
+
+<h2>一、安装</h2>
+
+<h3>所有安卓手机</h3>
+<ol>
+  <li>电脑微信把 <b>汪汪日记-1.6.apk</b> 发到「文件传输助手」，手机微信里点开 → 下载。</li>
+  <li>点「用其他应用打开」→ 选「安装器」或「文件管理」。</li>
+  <li>提示「禁止安装未知来源应用」：点「设置」，打开「允许安装」，返回继续。</li>
+  <li>提示「未经检测」「有风险」：选「继续安装」。这是因为不是从应用商店下载的。</li>
+  <li>第一次打开，允许「发送通知」。</li>
+</ol>
+
+<h3>华为手机</h3>
+<p>先看系统版本：<span class="path">设置 → 关于手机 → HarmonyOS 版本</span></p>
+<div class="two">
+  <div class="card">
+    <b>HarmonyOS 4 及以下（2.x / 3.x / 4.x）</b>
+    <p>可以直接安装，和上面步骤一样，多一步：</p>
+    <p>提示「纯净模式已开启」时，点「仍然安装」或「退出纯净模式」。也可以提前关掉：<span class="path">设置 → 系统和更新 → 纯净模式 → 退出</span>，装好后可以再打开。</p>
+  </div>
+  <div class="card">
+    <b>HarmonyOS 5 及以上（「纯血鸿蒙」/ NEXT）</b>
+    <p>系统本身不能装安卓安装包。</p>
+    <p>可以试试华为应用市场里的「卓易通」，在它里面安装这个 apk。这种方式下提醒通知可能不准时，建议每天打开 App 看首页。</p>
+  </div>
+</div>
+
+<h3>升级到新版本</h3>
+<p>直接安装新的 apk 覆盖旧版本即可，所有记录都会保留。<b>不要先卸载</b>，卸载会清空数据。</p>
+
+<h2>二、让提醒准时到</h2>
+<p>疫苗、驱虫、待办提醒每天上午 9 点左右推送。国产手机会为了省电关掉后台 App，需要手动允许：</p>
+
+<table>
+  <tr><th>手机</th><th>设置路径</th></tr>
+  <tr><td>华为 / 荣耀</td><td>
+    <span class="path">设置 → 应用和服务 → 应用启动管理 → 汪汪日记</span>：关闭「自动管理」，打开「允许自启动」「允许关联启动」「允许后台活动」<br>
+    <span class="path">设置 → 通知和状态栏 → 汪汪日记</span>：允许通知
+  </td></tr>
+  <tr><td>小米 / 红米</td><td>
+    <span class="path">设置 → 应用设置 → 应用管理 → 汪汪日记</span>：打开「自启动」；「省电策略」选「无限制」；「通知管理」全部允许
+  </td></tr>
+  <tr><td>OPPO / 一加 / realme</td><td>
+    <span class="path">设置 → 应用 → 应用管理 → 汪汪日记</span>：「耗电管理」里允许后台运行、允许自启动；「通知管理」允许
+  </td></tr>
+  <tr><td>vivo / iQOO</td><td>
+    <span class="path">设置 → 电池 → 后台耗电管理 → 汪汪日记</span>：允许后台高耗电<br>
+    <span class="path">设置 → 应用与权限 → 权限管理 → 自启动</span>：打开汪汪日记
+  </td></tr>
+  <tr><td>三星等</td><td>
+    <span class="path">设置 → 应用程序 → 汪汪日记 → 电池</span>：选「不受限制」
+  </td></tr>
+</table>
+<div class="tip">设置完后检验一下：首页右上角 🔔 → 「发一条测试通知」，下拉通知栏能看到就说明没问题。</div>
+
+<h2>三、第一次打开</h2>
+<ul>
+  <li><b>新用户</b>：填狗狗名字、品种、性别、绝育、生日、到家日子，点「开始记录」。之后在首页点名片随时可改。</li>
+  <li><b>换了新手机</b>：在建档页点「换了新手机？从备份恢复」，选备份的 zip 文件。</li>
+</ul>
+
+<h2>四、各页面怎么用</h2>
+
+<div class="card">
+<h3>🐾 底部中间「记一笔」（最常用）</h3>
+<p>任何页面点黄色爪印，选要记的事：喂食、遛狗、便便、玩耍、洗澡、美容、喂药、其他；或者体重尺寸、健康、花费、第一次。填完点「保存」。</p>
+</div>
+
+<div class="card">
+<h3>🏠 首页</h3>
+<ul>
+  <li>名片：年龄、绝育、陪伴天数、生日倒计时；红色「⚠️ 注意」是忌口和误食过的东西。</li>
+  <li>今日一句：「🔄 换一句」换，「✏️ 自己写」加自己的句子（一行一句）。</li>
+  <li>「能不能吃？」：搜食物，比如「酸奶」「葡萄」。</li>
+  <li>最近：本周 / 本月的日常、花费、健康、相册，点任意一块进去看详细。</li>
+  <li>坚持打卡：给遛狗、洗澡等定好频率后，这里显示进度，红字是该做了。点「＋」直接记一笔。</li>
+</ul>
+</div>
+
+<div class="card">
+<h3>📅 日常</h3>
+<ul>
+  <li>顶部切换「列表 / 周历 / 月历 / 分析」。</li>
+  <li>周历、月历：点某天看当天记录；忘了记的点「＋ 补记」。月历可左右滑动换月。</li>
+  <li>分析：按周或按月看次数、每天的柱状图、打卡表，以及本周 / 上周 / 本月 / 上月对比。</li>
+  <li>频率目标：分析页最下面「频率目标」或首页「坚持打卡 → 设置」。</li>
+  <li>右上角「🎉 狗狗的第一次」：记第一次回家、第一次握手等，可以配照片。</li>
+</ul>
+</div>
+
+<div class="card">
+<h3>📷 相册</h3>
+<ul>
+  <li>右下角「添加」从手机相册选照片、视频，按拍摄日期自动整理。华为的「动态照片」会自动识别成实况。</li>
+  <li>两根手指捏合：缩放缩略图大小，或切到按月看。</li>
+  <li>长按一张进入多选，可批量删除（只删 App 里的，不影响手机相册）。</li>
+  <li>右上角「那时和现在」：两张照片左右拖动对比，看长大了多少。</li>
+</ul>
+</div>
+
+<div class="card">
+<h3>🩺 健康</h3>
+<ul>
+  <li>健康记录：疫苗、驱虫、体检、看病、误食。填「下次时间」会自动提醒；填花费会自动记账。</li>
+  <li>圆环是疫苗 / 驱虫离到期还有几天，点「记一次」会沿用上次的药名和间隔。</li>
+  <li>体重尺寸：体重曲线，胸围、颈围、体长。右下角一次记完。</li>
+  <li>右上角「忌口」：能不能吃的资料，点食物可标「⭐ 我家不能吃」。</li>
+  <li>右上角「就医摘要」：看病时给医生看，或点「分享」发到微信。</li>
+</ul>
+</div>
+
+<div class="card">
+<h3>💰 记账</h3>
+<ul>
+  <li>首页点「本月花费」进入。可按周 / 月 / 年 / 自选时间看。</li>
+  <li>每月预算：设好后，超了会标红，首页也会显示。</li>
+  <li>点「花在哪里」里的某个分类，只看这一类。</li>
+  <li>右上角「分类」：自己加分类（寄养、保险……），也能改名、换图标。</li>
+</ul>
+</div>
+
+<h2>五、备份（很重要）</h2>
+<div class="warn">数据只存在这台手机里。<b>换手机、卸载、清除数据，记录会全部丢失。</b>建议每月备份一次。</div>
+<ol>
+  <li>首页右上角 ⚙️ → 「导出备份」→ 存到「下载」文件夹。</li>
+  <li>把这个 zip 文件发到微信「文件传输助手」，或存到网盘。文件里有全部照片视频，超过 1GB 请用网盘。</li>
+  <li>华为手机找文件：<span class="path">文件管理 → 我的手机 → Download</span></li>
+  <li>恢复：新手机装好 App，建档页点「从备份恢复」，或 ⚙️ → 「从备份恢复」。</li>
+</ol>
+
+<h2>六、常见问题</h2>
+<table>
+  <tr><th>问题</th><th>怎么办</th></tr>
+  <tr><td>装不上</td><td>华为看看是不是开着纯净模式；其他手机检查是否允许了「安装未知应用」。提示「与已安装应用签名不一致」时，说明装过别的版本，请联系发你安装包的人。</td></tr>
+  <tr><td>收不到提醒</td><td>按第二部分设置自启动和后台运行，再发一条测试通知试试。</td></tr>
+  <tr><td>视频导入慢</td><td>视频会压缩成 720p 省空间，越长越久，可随时取消。</td></tr>
+  <tr><td>误食了东西</td><td>记下吃了什么、多少、几点，<b>尽快联系兽医</b>。App 里的资料仅供参考。</td></tr>
+</table>
+
+</div>
+</body>
+</html>
