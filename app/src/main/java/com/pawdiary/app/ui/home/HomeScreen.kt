@@ -1,0 +1,281 @@
+package com.pawdiary.app.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.pawdiary.app.PawApp
+import com.pawdiary.app.data.DailyLog
+import com.pawdiary.app.data.DailyType
+import com.pawdiary.app.data.Dog
+import com.pawdiary.app.data.Reminder
+import com.pawdiary.app.data.completeReminder
+import com.pawdiary.app.ui.common.DogAvatar
+import com.pawdiary.app.ui.common.PawCard
+import com.pawdiary.app.ui.common.PawScaffold
+import com.pawdiary.app.ui.common.SectionTitle
+import com.pawdiary.app.ui.common.ageText
+import com.pawdiary.app.ui.common.birthdayCountdown
+import com.pawdiary.app.ui.common.currentDog
+import com.pawdiary.app.ui.common.daysBetween
+import com.pawdiary.app.ui.common.forDog
+import com.pawdiary.app.ui.common.formatMoney
+import com.pawdiary.app.ui.common.formatNumber
+import com.pawdiary.app.ui.common.listPadding
+import com.pawdiary.app.ui.common.pawViewModel
+import com.pawdiary.app.ui.common.toState
+import com.pawdiary.app.ui.daily.DailyLogEditor
+import com.pawdiary.app.ui.daily.DailyLogRow
+import com.pawdiary.app.ui.reminders.ReminderRow
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+class HomeViewModel(private val app: PawApp) : ViewModel() {
+    private val db = app.db
+    private val dog = app.currentDog()
+    private val today = LocalDate.now()
+    private val monthStart = today.withDayOfMonth(1)
+
+    val todayLogs = dog.forDog(emptyList()) {
+        db.dailyDao().observeBetween(it, today.atStartOfDay(), today.plusDays(1).atStartOfDay())
+    }.toState(viewModelScope, emptyList())
+    val reminders = dog.forDog(emptyList()) { db.reminderDao().observePending(it) }.toState(viewModelScope, emptyList())
+    val latestWeight = dog.forDog(null) { db.weightDao().observeLatest(it) }.toState(viewModelScope, null)
+    val monthExpense = dog.forDog(0.0) { db.expenseDao().observeSum(it, monthStart, monthStart.plusMonths(1)) }.toState(viewModelScope, 0.0)
+    val momentCount = dog.forDog(0) { db.momentDao().observeCount(it) }.toState(viewModelScope, 0)
+
+    fun saveLog(log: DailyLog) = viewModelScope.launch { db.dailyDao().upsert(log) }
+    fun deleteLog(log: DailyLog) = viewModelScope.launch { db.dailyDao().delete(log) }
+    fun complete(reminder: Reminder) = viewModelScope.launch { db.completeReminder(reminder) }
+}
+
+@Composable
+fun HomeScreen(dog: Dog, onEditProfile: () -> Unit, onOpenReminders: () -> Unit, onOpenSettings: () -> Unit) {
+    val vm = pawViewModel { HomeViewModel(it) }
+    val todayLogs by vm.todayLogs.collectAsStateWithLifecycle()
+    val reminders by vm.reminders.collectAsStateWithLifecycle()
+    val latestWeight by vm.latestWeight.collectAsStateWithLifecycle()
+    val monthExpense by vm.monthExpense.collectAsStateWithLifecycle()
+    val momentCount by vm.momentCount.collectAsStateWithLifecycle()
+    var editing by remember { mutableStateOf<DailyLog?>(null) }
+
+    val today = LocalDate.now()
+    val urgentCount = reminders.count { daysBetween(today, it.dueDate) <= 1 }
+
+    PawScaffold(
+        title = "汪汪日记",
+        actions = {
+            IconButton(onClick = onOpenReminders) {
+                BadgedBox(badge = { if (urgentCount > 0) Badge { Text("$urgentCount") } }) {
+                    Icon(Icons.Filled.Notifications, contentDescription = "待办提醒")
+                }
+            }
+            IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, contentDescription = "设置") }
+        },
+    ) { padding ->
+        LazyColumn(contentPadding = listPadding(padding, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item { DogCard(dog, onEditProfile) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatCard("最新体重", latestWeight?.let { "${formatNumber(it.weightKg)} kg" } ?: "—", Modifier.weight(1f))
+                    StatCard("本月花费", formatMoney(monthExpense), Modifier.weight(1f))
+                    StatCard("记录瞬间", "$momentCount 个", Modifier.weight(1f))
+                }
+            }
+            item {
+                TodayCard(
+                    logs = todayLogs,
+                    onQuickAdd = { type ->
+                        editing = DailyLog(dogId = dog.id, type = type, time = LocalDateTime.now().withSecond(0).withNano(0))
+                    },
+                    onLogClick = { editing = it },
+                )
+            }
+            item { ReminderCard(reminders.take(3), onDone = vm::complete, onSeeAll = onOpenReminders) }
+        }
+    }
+
+    editing?.let { log ->
+        DailyLogEditor(
+            initial = log,
+            onDismiss = { editing = null },
+            onSave = { vm.saveLog(it); editing = null },
+            onDelete = if (log.id != 0L) ({ vm.deleteLog(log); editing = null }) else null,
+        )
+    }
+}
+
+@Composable
+private fun DogCard(dog: Dog, onEdit: () -> Unit) {
+    val today = LocalDate.now()
+    PawCard(Modifier.fillMaxWidth(), onClick = onEdit) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                DogAvatar(dog, 72.dp)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(dog.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        if (dog.gender.symbol.isNotEmpty()) {
+                            Text(
+                                " ${dog.gender.symbol}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    val info = listOfNotNull(dog.breed.takeIf { it.isNotBlank() }, dog.birthday?.let { ageText(it, today) })
+                    if (info.isNotEmpty()) {
+                        Text(info.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    dog.adoptDate?.let {
+                        Text(
+                            "陪伴你的第 ${daysBetween(it, today) + 1} 天",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                Icon(Icons.Filled.Edit, contentDescription = "编辑档案", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            }
+            dog.birthday?.let {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "🎂 ${birthdayCountdown(it, today)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
+    PawCard(modifier) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 14.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(4.dp))
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun TodayCard(logs: List<DailyLog>, onQuickAdd: (DailyType) -> Unit, onLogClick: (DailyLog) -> Unit) {
+    val counts = logs.groupingBy { it.type }.eachCount()
+    PawCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(vertical = 16.dp)) {
+            SectionTitle("今日打卡", Modifier.padding(horizontal = 16.dp))
+            Spacer(Modifier.height(12.dp))
+            DailyType.entries.chunked(4).forEach { row ->
+                Row(Modifier.padding(horizontal = 8.dp)) {
+                    row.forEach { type -> QuickButton(type, counts[type] ?: 0, Modifier.weight(1f)) { onQuickAdd(type) } }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            if (logs.isNotEmpty()) {
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                logs.forEach { log -> DailyLogRow(log, onClick = { onLogClick(log) }) }
+            } else {
+                Text(
+                    "点上面的按钮，记录今天做了什么",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickButton(type: DailyType, count: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box {
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(if (count > 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(type.emoji, fontSize = 22.sp)
+            }
+            if (count > 0) {
+                Badge(Modifier.align(Alignment.TopEnd)) { Text("$count") }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(type.label, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+private fun ReminderCard(reminders: List<Reminder>, onDone: (Reminder) -> Unit, onSeeAll: () -> Unit) {
+    PawCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(vertical = 8.dp)) {
+            SectionTitle("待办提醒", Modifier.padding(start = 16.dp, end = 4.dp)) {
+                TextButton(onClick = onSeeAll) { Text("全部") }
+            }
+            if (reminders.isEmpty()) {
+                Text(
+                    "暂无待办，一切安好 ✨",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            } else {
+                reminders.forEach { r -> ReminderRow(r, onToggle = { onDone(r) }) }
+            }
+        }
+    }
+}

@@ -1,0 +1,135 @@
+package com.pawdiary.app.data
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Update
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+@Dao
+interface DogDao {
+    @Query("SELECT * FROM dogs ORDER BY id LIMIT 1")
+    fun observeFirst(): Flow<Dog?>
+
+    @Insert
+    suspend fun insert(dog: Dog): Long
+
+    @Update
+    suspend fun update(dog: Dog)
+}
+
+@Dao
+interface HealthDao {
+    @Query("SELECT * FROM health_records WHERE dogId = :dogId ORDER BY date DESC, id DESC")
+    fun observe(dogId: Long): Flow<List<HealthRecord>>
+
+    @Insert
+    suspend fun insert(record: HealthRecord): Long
+
+    @Update
+    suspend fun update(record: HealthRecord)
+
+    @Delete
+    suspend fun delete(record: HealthRecord)
+}
+
+@Dao
+interface WeightDao {
+    @Query("SELECT * FROM weights WHERE dogId = :dogId ORDER BY date ASC, id ASC")
+    fun observe(dogId: Long): Flow<List<WeightRecord>>
+
+    @Query("SELECT * FROM weights WHERE dogId = :dogId ORDER BY date DESC, id DESC LIMIT 1")
+    fun observeLatest(dogId: Long): Flow<WeightRecord?>
+
+    @Upsert
+    suspend fun upsert(record: WeightRecord)
+
+    @Delete
+    suspend fun delete(record: WeightRecord)
+}
+
+@Dao
+interface DailyDao {
+    @Query("SELECT * FROM daily_logs WHERE dogId = :dogId ORDER BY time DESC, id DESC")
+    fun observe(dogId: Long): Flow<List<DailyLog>>
+
+    @Query("SELECT * FROM daily_logs WHERE dogId = :dogId AND time >= :from AND time < :to ORDER BY time ASC, id ASC")
+    fun observeBetween(dogId: Long, from: LocalDateTime, to: LocalDateTime): Flow<List<DailyLog>>
+
+    @Upsert
+    suspend fun upsert(log: DailyLog)
+
+    @Delete
+    suspend fun delete(log: DailyLog)
+}
+
+@Dao
+interface MomentDao {
+    @Query("SELECT * FROM moments WHERE dogId = :dogId ORDER BY date DESC, id DESC")
+    fun observe(dogId: Long): Flow<List<Moment>>
+
+    @Query("SELECT COUNT(*) FROM moments WHERE dogId = :dogId")
+    fun observeCount(dogId: Long): Flow<Int>
+
+    @Upsert
+    suspend fun upsert(moment: Moment)
+
+    @Delete
+    suspend fun delete(moment: Moment)
+}
+
+@Dao
+interface ExpenseDao {
+    @Query("SELECT * FROM expenses WHERE dogId = :dogId AND date >= :from AND date < :to ORDER BY date DESC, id DESC")
+    fun observeBetween(dogId: Long, from: LocalDate, to: LocalDate): Flow<List<Expense>>
+
+    @Query("SELECT COALESCE(SUM(amount), 0) FROM expenses WHERE dogId = :dogId AND date >= :from AND date < :to")
+    fun observeSum(dogId: Long, from: LocalDate, to: LocalDate): Flow<Double>
+
+    @Query("SELECT COALESCE(SUM(amount), 0) FROM expenses WHERE dogId = :dogId")
+    fun observeTotal(dogId: Long): Flow<Double>
+
+    @Insert
+    suspend fun insert(expense: Expense)
+
+    @Upsert
+    suspend fun upsert(expense: Expense)
+
+    @Delete
+    suspend fun delete(expense: Expense)
+}
+
+@Dao
+interface ReminderDao {
+    @Query("SELECT * FROM reminders WHERE dogId = :dogId ORDER BY done ASC, dueDate ASC, id ASC")
+    fun observe(dogId: Long): Flow<List<Reminder>>
+
+    @Query("SELECT * FROM reminders WHERE dogId = :dogId AND done = 0 ORDER BY dueDate ASC, id ASC")
+    fun observePending(dogId: Long): Flow<List<Reminder>>
+
+    /** 给每日通知用：所有到期（或即将到期）还没完成的提醒 */
+    @Query("SELECT * FROM reminders WHERE done = 0 AND dueDate <= :date ORDER BY dueDate ASC, id ASC")
+    suspend fun pendingDueBy(date: LocalDate): List<Reminder>
+
+    @Query("SELECT * FROM reminders WHERE healthRecordId = :healthRecordId LIMIT 1")
+    suspend fun findByHealthRecord(healthRecordId: Long): Reminder?
+
+    @Query("SELECT * FROM reminders WHERE dogId = :dogId AND title = :title AND dueDate = :dueDate AND done = 0 LIMIT 1")
+    suspend fun findGenerated(dogId: Long, title: String, dueDate: LocalDate): Reminder?
+
+    @Insert
+    suspend fun insert(reminder: Reminder)
+
+    @Update
+    suspend fun update(reminder: Reminder)
+
+    @Upsert
+    suspend fun upsert(reminder: Reminder)
+
+    @Delete
+    suspend fun delete(reminder: Reminder)
+}

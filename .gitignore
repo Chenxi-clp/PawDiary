@@ -1,0 +1,17 @@
+# 编译产物和本机配置（每台电脑自动生成，不需要记录）
+*.iml
+.gradle/
+.idea/
+.kotlin/
+build/
+captures/
+local.properties
+.DS_Store
+*.apk
+*.aab
+
+# 签名证书和密码：绝对不能进版本记录（以后上传到网上会泄露）。请另外备份到网盘
+keystore.properties
+keystore/
+*.jks
+*.keystore
