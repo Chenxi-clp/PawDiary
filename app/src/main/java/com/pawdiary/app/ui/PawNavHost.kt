@@ -57,6 +57,7 @@ import com.pawdiary.app.ui.album.CompareScreen
 import com.pawdiary.app.ui.common.ledge
 import com.pawdiary.app.ui.daily.DailyScreen
 import com.pawdiary.app.ui.daily.GoalsScreen
+import com.pawdiary.app.ui.expense.CategoriesScreen
 import com.pawdiary.app.ui.expense.ExpenseScreen
 import com.pawdiary.app.ui.health.HealthScreen
 import com.pawdiary.app.ui.health.VetSummaryScreen
@@ -145,7 +146,10 @@ fun PawNavHost(dog: Dog) {
             }
             composable(Tab.ALBUM.route) { AlbumScreen(onOpenCompare = { nav.navigate("compare") }) }
             composable(Tab.HEALTH.route) { HealthScreen(onOpenVetSummary = { nav.navigate("vet-summary") }) }
-            composable("expense") { ExpenseScreen(onBack = { nav.popBackStack() }) }
+            composable("expense") {
+                ExpenseScreen(onBack = { nav.popBackStack() }, onOpenCategories = { nav.navigate("expense-categories") })
+            }
+            composable("expense-categories") { CategoriesScreen(onBack = { nav.popBackStack() }) }
             composable("goals") { GoalsScreen(onBack = { nav.popBackStack() }) }
             composable("milestones") { MilestonesScreen(onBack = { nav.popBackStack() }) }
             composable("compare") { CompareScreen(onBack = { nav.popBackStack() }) }

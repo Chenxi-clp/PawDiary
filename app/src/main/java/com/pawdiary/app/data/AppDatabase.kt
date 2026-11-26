@@ -17,12 +17,12 @@ import java.time.ZoneOffset
 const val DB_NAME = "pawdiary.db"
 
 // 改了表结构就要加 1，并写对应的数据迁移
-const val DB_VERSION = 4
+const val DB_VERSION = 5
 
 @Database(
     entities = [
         Dog::class, HealthRecord::class, WeightRecord::class, DailyLog::class, AlbumItem::class, Expense::class, Reminder::class,
-        DailyGoal::class, Milestone::class, BodySize::class,
+        DailyGoal::class, Milestone::class, BodySize::class, ExpenseCategory::class, Setting::class,
     ],
     version = DB_VERSION,
     exportSchema = true,
@@ -39,12 +39,18 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun goalDao(): GoalDao
     abstract fun milestoneDao(): MilestoneDao
     abstract fun bodySizeDao(): BodySizeDao
+    abstract fun categoryDao(): CategoryDao
+    abstract fun settingDao(): SettingDao
 
     companion object {
         // 注意：以后改表结构时要写数据迁移（Migration），千万不要用 fallbackToDestructiveMigration，那样会清空用户数据
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, DB_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                // 全新安装时直接建最新的表，自带的花费分类要在这里写进去（老用户由 4 → 5 的迁移写入）
+                .addCallback(object : Callback() {
+                    override fun onCreate(db: SupportSQLiteDatabase) = seedCategories(db)
+                })
                 .build()
     }
 }
@@ -96,6 +102,25 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
+/** 4 → 5：花费分类从写死改成一张表（可以自己加），再加一张设置表放每月预算。原来的花费不用动 */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `expense_categories` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `emoji` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `settings` (`name` TEXT NOT NULL, `value` TEXT NOT NULL, PRIMARY KEY(`name`))")
+        seedCategories(db)
+    }
+}
+
+/** 写入自带的花费分类（已经有的不动） */
+private fun seedCategories(db: SupportSQLiteDatabase) {
+    BuiltinCategory.entries.forEachIndexed { i, c ->
+        db.execSQL(
+            "INSERT OR IGNORE INTO expense_categories (id, name, emoji, sortOrder) VALUES (?, ?, ?, ?)",
+            arrayOf<Any>(c.name, c.label, c.emoji, i),
+        )
+    }
+}
+
 /** 数据库只认数字和文字，这里负责把日期转换成能存的格式 */
 class Converters {
     @TypeConverter
@@ -134,7 +159,7 @@ suspend fun AppDatabase.saveHealthRecord(record: HealthRecord, cost: Double?) = 
     }
     if (cost != null && cost > 0) {
         expenseDao().insert(
-            Expense(dogId = record.dogId, category = ExpenseCategory.MEDICAL, amount = cost, date = record.date, note = title)
+            Expense(dogId = record.dogId, category = BuiltinCategory.MEDICAL.name, amount = cost, date = record.date, note = title)
         )
     }
 }
@@ -144,7 +169,7 @@ suspend fun AppDatabase.saveNeuter(dog: Dog, cost: Double?) = withTransaction {
     dogDao().update(dog)
     if (cost != null && cost > 0) {
         expenseDao().insert(
-            Expense(dogId = dog.id, category = ExpenseCategory.MEDICAL, amount = cost, date = dog.neuterDate ?: LocalDate.now(), note = "绝育手术")
+            Expense(dogId = dog.id, category = BuiltinCategory.MEDICAL.name, amount = cost, date = dog.neuterDate ?: LocalDate.now(), note = "绝育手术")
         )
     }
 }
@@ -153,6 +178,12 @@ suspend fun AppDatabase.saveNeuter(dog: Dog, cost: Double?) = withTransaction {
 suspend fun AppDatabase.saveMeasurements(weight: WeightRecord?, size: BodySize?) = withTransaction {
     weight?.let { weightDao().upsert(it) }
     size?.let { bodySizeDao().upsert(it) }
+}
+
+/** 删掉一个花费分类，它下面的花费挪到「其他」 */
+suspend fun AppDatabase.deleteCategory(category: ExpenseCategory) = withTransaction {
+    expenseDao().moveCategory(category.id, BuiltinCategory.OTHER.name)
+    categoryDao().delete(category)
 }
 
 /** 勾选完成一条提醒；如果是重复提醒，自动生成下一次的 */

@@ -27,6 +27,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -104,6 +106,8 @@ fun PawScaffold(
     Scaffold(
         modifier = Modifier.pawBackground(),
         topBar = {
+            // 标题栏铺一层同样的波点底，列表往上滚时内容不会透出来
+            Box(Modifier.pawBackground()) {
             TopAppBar(
                 title = {
                     Column {
@@ -132,6 +136,7 @@ fun PawScaffold(
                 actions = actions,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
+            }
         },
         floatingActionButton = floatingActionButton,
         containerColor = Color.Transparent,
@@ -491,6 +496,7 @@ fun EditorDialog(
     onSave: () -> Unit,
     saveEnabled: Boolean = true,
     onDelete: (() -> Unit)? = null,
+    deleteMessage: String = "删除后无法恢复。",
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
@@ -522,7 +528,7 @@ fun EditorDialog(
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("确定删除吗？") },
-            text = { Text("删除后无法恢复。") },
+            text = { Text(deleteMessage) },
             confirmButton = {
                 TextButton(
                     onClick = { confirmDelete = false; onDelete() },
@@ -531,5 +537,35 @@ fun EditorDialog(
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("取消") } },
         )
+    }
+}
+
+/** 「‹ 标题 ›」翻页条，标题居中，右边可以放「回到今天」 */
+@Composable
+fun PeriodHeader(
+    title: String,
+    subtitle: String?,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    todayLabel: String?,
+    onToday: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.weight(1f))
+        IconButton(onClick = onPrev) { Icon(Icons.Filled.ChevronLeft, contentDescription = "往前") }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        IconButton(onClick = onNext) { Icon(Icons.Filled.ChevronRight, contentDescription = "往后") }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            if (todayLabel != null) {
+                TextButton(onClick = onToday, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                    Text(todayLabel, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
     }
 }

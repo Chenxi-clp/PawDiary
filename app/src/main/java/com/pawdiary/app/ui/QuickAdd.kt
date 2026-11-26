@@ -39,6 +39,7 @@ import com.pawdiary.app.data.DailyLog
 import com.pawdiary.app.data.DailyType
 import com.pawdiary.app.data.Expense
 import com.pawdiary.app.data.ExpenseCategory
+import com.pawdiary.app.data.BuiltinCategory
 import com.pawdiary.app.data.HealthRecord
 import com.pawdiary.app.data.HealthType
 import com.pawdiary.app.data.MILESTONE_PRESETS
@@ -90,6 +91,8 @@ class QuickAddViewModel(private val app: PawApp) : ViewModel() {
         .map { done -> MILESTONE_PRESETS.filter { (_, title) -> done.none { it.title == title } } }
         .toState(viewModelScope, MILESTONE_PRESETS)
 
+    val categories = app.db.categoryDao().observe().toState(viewModelScope, emptyList())
+
     private fun now() = LocalDateTime.now().withSecond(0).withNano(0)
 
     fun newLog(type: DailyType) = dog.value?.let { DailyLog(dogId = it.id, type = type, time = now()) }
@@ -100,7 +103,7 @@ class QuickAddViewModel(private val app: PawApp) : ViewModel() {
         return when (item) {
             QuickItem.MEASURE -> NewMeasure(id)
             QuickItem.HEALTH -> HealthRecord(dogId = id, type = HealthType.VACCINE, title = "", date = today)
-            QuickItem.EXPENSE -> Expense(dogId = id, category = ExpenseCategory.FOOD, amount = 0.0, date = today)
+            QuickItem.EXPENSE -> Expense(dogId = id, category = BuiltinCategory.FOOD.name, amount = 0.0, date = today)
             QuickItem.MILESTONE -> Milestone(dogId = id, emoji = "⭐", title = "", date = today)
         }
     }
@@ -109,6 +112,7 @@ class QuickAddViewModel(private val app: PawApp) : ViewModel() {
     fun saveMeasurements(weight: WeightRecord?, size: BodySize?) = viewModelScope.launch { app.db.saveMeasurements(weight, size) }
     fun saveHealth(record: HealthRecord, cost: Double?) = viewModelScope.launch { app.db.saveHealthRecord(record, cost) }
     fun saveExpense(expense: Expense) = viewModelScope.launch { app.db.expenseDao().upsert(expense) }
+    fun saveCategory(category: ExpenseCategory) = viewModelScope.launch { app.db.categoryDao().upsert(category) }
     fun saveMilestone(milestone: Milestone, photo: android.net.Uri?, removePhoto: Boolean) =
         viewModelScope.launch { app.saveMilestone(milestone, photo, removePhoto) }
 }
@@ -122,6 +126,7 @@ fun QuickAdd(sheetOpen: Boolean, onSheetClose: () -> Unit) {
     val vm = pawViewModel { QuickAddViewModel(it) }
     val counts by vm.todayCounts.collectAsStateWithLifecycle()
     val presets by vm.milestonePresets.collectAsStateWithLifecycle()
+    val categories by vm.categories.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var editing by remember { mutableStateOf<Any?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -176,7 +181,14 @@ fun QuickAdd(sheetOpen: Boolean, onSheetClose: () -> Unit) {
             onSave = { r, cost -> vm.saveHealth(r, cost); saved() },
             onDelete = null,
         )
-        is Expense -> ExpenseEditor(e, onDismiss = { editing = null }, onSave = { vm.saveExpense(it); saved() }, onDelete = null)
+        is Expense -> ExpenseEditor(
+            e,
+            categories = categories,
+            onDismiss = { editing = null },
+            onSave = { vm.saveExpense(it); saved() },
+            onDelete = null,
+            onSaveCategory = vm::saveCategory,
+        )
         is Milestone -> MilestoneEditor(
             e,
             presets = presets,

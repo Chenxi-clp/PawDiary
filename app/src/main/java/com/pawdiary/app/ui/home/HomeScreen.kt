@@ -44,6 +44,7 @@ import com.pawdiary.app.data.DailyLog
 import com.pawdiary.app.data.DailyType
 import com.pawdiary.app.data.Dog
 import com.pawdiary.app.data.GoalStatus
+import com.pawdiary.app.data.SETTING_MONTHLY_BUDGET
 import com.pawdiary.app.data.NeuterStatus
 import com.pawdiary.app.data.Reminder
 import com.pawdiary.app.data.completeReminder
@@ -73,6 +74,7 @@ import com.pawdiary.app.ui.reminders.ReminderRow
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class HomeViewModel(private val app: PawApp) : ViewModel() {
@@ -87,6 +89,7 @@ class HomeViewModel(private val app: PawApp) : ViewModel() {
     val reminders = dog.forDog(emptyList()) { db.reminderDao().observePending(it) }.toState(viewModelScope, emptyList())
     val latestWeight = dog.forDog(null) { db.weightDao().observeLatest(it) }.toState(viewModelScope, null)
     val monthExpense = dog.forDog(0.0) { db.expenseDao().observeSum(it, monthStart, monthStart.plusMonths(1)) }.toState(viewModelScope, 0.0)
+    val budget = db.settingDao().observe(SETTING_MONTHLY_BUDGET).map { it?.toDoubleOrNull() }.toState(viewModelScope, null)
     val albumCount = dog.forDog(0) { db.albumDao().observeCount(it) }.toState(viewModelScope, 0)
 
     /** 频率目标的进度，最需要处理的排前面 */
@@ -118,6 +121,7 @@ fun HomeScreen(
     val reminders by vm.reminders.collectAsStateWithLifecycle()
     val latestWeight by vm.latestWeight.collectAsStateWithLifecycle()
     val monthExpense by vm.monthExpense.collectAsStateWithLifecycle()
+    val budget by vm.budget.collectAsStateWithLifecycle()
     val albumCount by vm.albumCount.collectAsStateWithLifecycle()
     val goalStatuses by vm.goalStatuses.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<DailyLog?>(null) }
@@ -142,7 +146,15 @@ fun HomeScreen(
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatCard("最新体重", latestWeight?.let { "${formatNumber(it.weightKg)} kg" } ?: "—", Modifier.weight(1f), onOpenHealth)
-                    StatCard("本月花费", formatMoney(monthExpense), Modifier.weight(1f), onOpenExpense)
+                    StatCard(
+                        "本月花费",
+                        formatMoney(monthExpense),
+                        Modifier.weight(1f),
+                        onOpenExpense,
+                        // 设了预算就在下面写还剩多少，超了标红
+                        note = budget?.let { b -> if (monthExpense > b + 0.005) "超预算 ${formatMoney(monthExpense - b)}" else "还剩 ${formatMoney(b - monthExpense)}" },
+                        noteIsWarning = budget?.let { monthExpense > it + 0.005 } ?: false,
+                    )
                     StatCard("相册", "$albumCount 个", Modifier.weight(1f), onOpenAlbum)
                 }
             }
@@ -230,12 +242,27 @@ private fun DogCard(dog: Dog, onEdit: () -> Unit) {
 }
 
 @Composable
-private fun StatCard(label: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun StatCard(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    note: String? = null,
+    noteIsWarning: Boolean = false,
+) {
     PawCard(modifier, onClick = onClick) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 14.dp)) {
             Text("$label ›", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
             Text(value, fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1)
+            // 没有小字的卡片也空一行，三张卡片一样高
+            Text(
+                note ?: " ",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (noteIsWarning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
         }
     }
 }

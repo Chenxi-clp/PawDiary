@@ -123,6 +123,13 @@ interface AlbumDao {
 
 @Dao
 interface ExpenseDao {
+    @Query("SELECT * FROM expenses WHERE dogId = :dogId ORDER BY date DESC, id DESC")
+    fun observeAll(dogId: Long): Flow<List<Expense>>
+
+    /** 删分类时，把这个分类下的花费挪到别的分类 */
+    @Query("UPDATE expenses SET category = :to WHERE category = :from")
+    suspend fun moveCategory(from: String, to: String)
+
     @Query("SELECT * FROM expenses WHERE dogId = :dogId AND date >= :from AND date < :to ORDER BY date DESC, id DESC")
     fun observeBetween(dogId: Long, from: LocalDate, to: LocalDate): Flow<List<Expense>>
 
@@ -140,6 +147,33 @@ interface ExpenseDao {
 
     @Delete
     suspend fun delete(expense: Expense)
+}
+
+@Dao
+interface CategoryDao {
+    @Query("SELECT * FROM expense_categories ORDER BY sortOrder ASC")
+    fun observe(): Flow<List<ExpenseCategory>>
+
+    @Query("SELECT COALESCE(MAX(sortOrder), 0) FROM expense_categories")
+    suspend fun maxSortOrder(): Int
+
+    @Upsert
+    suspend fun upsert(category: ExpenseCategory)
+
+    @Delete
+    suspend fun delete(category: ExpenseCategory)
+}
+
+@Dao
+interface SettingDao {
+    @Query("SELECT value FROM settings WHERE name = :name")
+    fun observe(name: String): Flow<String?>
+
+    @Upsert
+    suspend fun upsert(setting: Setting)
+
+    @Query("DELETE FROM settings WHERE name = :name")
+    suspend fun delete(name: String)
 }
 
 @Dao

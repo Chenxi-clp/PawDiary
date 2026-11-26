@@ -51,6 +51,7 @@ import com.pawdiary.app.data.DailyType
 import com.pawdiary.app.data.GoalPeriod
 import com.pawdiary.app.data.describe
 import com.pawdiary.app.ui.common.PawCard
+import com.pawdiary.app.ui.common.PeriodHeader
 import com.pawdiary.app.ui.common.PillSwitcher
 import com.pawdiary.app.ui.common.SectionTitle
 import com.pawdiary.app.ui.common.daysBetween

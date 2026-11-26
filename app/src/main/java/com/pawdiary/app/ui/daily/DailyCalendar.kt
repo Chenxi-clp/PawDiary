@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pawdiary.app.data.DailyLog
 import com.pawdiary.app.ui.common.PawCard
+import com.pawdiary.app.ui.common.PeriodHeader
 import com.pawdiary.app.ui.common.formatTime
 import com.pawdiary.app.ui.common.monthDay
 import com.pawdiary.app.ui.common.weekdayName
@@ -429,35 +430,5 @@ private fun DayNumber(date: LocalDate, today: LocalDate, inFuture: Boolean) {
             color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.alpha(if (inFuture) 0.4f else 1f),
         )
-    }
-}
-
-/** 「‹ 标题 ›」翻页条，标题居中，右边可以放「回到今天」 */
-@Composable
-fun PeriodHeader(
-    title: String,
-    subtitle: String?,
-    onPrev: () -> Unit,
-    onNext: () -> Unit,
-    todayLabel: String?,
-    onToday: () -> Unit,
-) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Spacer(Modifier.weight(1f))
-        IconButton(onClick = onPrev) { Icon(Icons.Filled.ChevronLeft, contentDescription = "往前") }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        IconButton(onClick = onNext) { Icon(Icons.Filled.ChevronRight, contentDescription = "往后") }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            if (todayLabel != null) {
-                TextButton(onClick = onToday, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                    Text(todayLabel, style = MaterialTheme.typography.labelMedium)
-                }
-            }
-        }
     }
 }

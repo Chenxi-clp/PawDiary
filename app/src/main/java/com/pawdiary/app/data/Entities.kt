@@ -193,7 +193,11 @@ data class AlbumItem(
 
 // ---------------- 花费记账 ----------------
 
-enum class ExpenseCategory(val label: String, val emoji: String) {
+/**
+ * App 自带的几个花费分类。第一次打开时写进分类表，之后可以改名、换图标；
+ * 「医疗」（健康记录自动记账用）和「其他」（删掉的分类里的花费会挪到这里）不能删。
+ */
+enum class BuiltinCategory(val label: String, val emoji: String) {
     FOOD("口粮", "🍖"),
     SNACK("零食", "🦴"),
     MEDICAL("医疗", "💊"),
@@ -201,6 +205,17 @@ enum class ExpenseCategory(val label: String, val emoji: String) {
     SUPPLIES("用品", "🧺"),
     GROOMING("洗护美容", "🛁"),
     OTHER("其他", "💰"),
+}
+
+/** 花费分类。[id] 是自带分类的英文名（FOOD…），或者自己建的分类 "c" + 建立时间 */
+@Entity(tableName = "expense_categories")
+data class ExpenseCategory(
+    @PrimaryKey val id: String,
+    val name: String,
+    val emoji: String,
+    val sortOrder: Int,
+) {
+    val deletable: Boolean get() = id != BuiltinCategory.MEDICAL.name && id != BuiltinCategory.OTHER.name
 }
 
 @Entity(
@@ -211,10 +226,21 @@ enum class ExpenseCategory(val label: String, val emoji: String) {
 data class Expense(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val dogId: Long,
-    val category: ExpenseCategory,
+    /** 分类的 id（见 ExpenseCategory） */
+    val category: String,
     val amount: Double,
     val date: LocalDate,
     val note: String = "",
+)
+
+/** 每月预算（元）在设置表里的名字 */
+const val SETTING_MONTHLY_BUDGET = "monthly_budget"
+
+/** 零碎的设置（比如每月预算），放在数据库里是为了能跟着备份走 */
+@Entity(tableName = "settings")
+data class Setting(
+    @PrimaryKey val name: String,
+    val value: String,
 )
 
 // ---------------- 待办提醒 ----------------
