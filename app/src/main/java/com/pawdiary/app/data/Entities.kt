@@ -1,5 +1,6 @@
 package com.pawdiary.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -15,6 +16,12 @@ enum class Gender(val label: String, val symbol: String) {
     UNKNOWN("未知", ""),
 }
 
+enum class NeuterStatus(val label: String) {
+    UNKNOWN("没填"),
+    YES("已绝育"),
+    NO("未绝育"),
+}
+
 @Entity(tableName = "dogs")
 data class Dog(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -26,6 +33,10 @@ data class Dog(
     /** 头像照片的文件名，照片本身存在 App 私有目录里（见 PhotoStorage） */
     val avatar: String? = null,
     val note: String = "",
+    // 绝育信息（3 → 4 版加的列，老数据默认「没填」）
+    @ColumnInfo(defaultValue = "UNKNOWN") val neutered: NeuterStatus = NeuterStatus.UNKNOWN,
+    val neuterDate: LocalDate? = null,
+    @ColumnInfo(defaultValue = "") val neuterHospital: String = "",
 )
 
 // ---------------- 健康记录 ----------------
@@ -36,7 +47,7 @@ enum class HealthType(val label: String, val emoji: String, val suggestions: Lis
     DEWORM_OUT("体外驱虫", "🧴", listOf("福来恩", "尼可信", "大宠爱")),
     CHECKUP("体检", "🩺", listOf("年度体检", "血常规", "生化检查")),
     ILLNESS("看病", "🏥", listOf("肠胃炎", "皮肤病", "耳螨", "感冒")),
-    OTHER("其他", "📋", listOf("绝育手术", "洗牙", "植入芯片")),
+    OTHER("其他", "📋", listOf("洗牙", "植入芯片", "拆线")),
 }
 
 @Entity(

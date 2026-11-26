@@ -7,7 +7,6 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -43,7 +42,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,7 +64,6 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -87,19 +84,26 @@ import com.pawdiary.app.data.AlbumImporter
 import com.pawdiary.app.data.AlbumItem
 import com.pawdiary.app.data.AlbumItemType
 import com.pawdiary.app.data.Dog
+import com.pawdiary.app.ui.common.AddFab
 import com.pawdiary.app.ui.common.DogAvatar
+import com.pawdiary.app.ui.common.HeaderAction
+import com.pawdiary.app.ui.common.PawCard
 import com.pawdiary.app.ui.common.PawScaffold
+import com.pawdiary.app.ui.common.PillSwitcher
 import com.pawdiary.app.ui.common.currentDog
 import com.pawdiary.app.ui.common.currentDogState
 import com.pawdiary.app.ui.common.forDog
 import com.pawdiary.app.ui.common.friendlyDate
 import com.pawdiary.app.ui.common.pawViewModel
 import com.pawdiary.app.ui.common.toState
+import com.pawdiary.app.ui.theme.Pastel
+import com.pawdiary.app.ui.theme.container
+import com.pawdiary.app.ui.theme.ledge
+import java.time.YearMonth
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import java.time.YearMonth
-import kotlin.math.roundToInt
 
 /** 顶部的分类：全部 / 照片 / 实况 / 视频 */
 enum class AlbumFilter(val label: String, val emoji: String, val types: Set<AlbumItemType>) {
@@ -194,16 +198,14 @@ fun AlbumScreen(onOpenCompare: () -> Unit) {
                     Icon(Icons.Filled.Delete, contentDescription = "删除")
                 }
             } else {
-                TextButton(onClick = onOpenCompare) { Text("🔍 那时和现在") }
+                HeaderAction("🔍", "那时和现在", onOpenCompare)
             }
         },
         floatingActionButton = {
             if (!selecting) {
-                ExtendedFloatingActionButton(
-                    onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
-                    icon = { Icon(Icons.Filled.AddAPhoto, contentDescription = null) },
-                    text = { Text("添加") },
-                )
+                AddFab("添加", Icons.Filled.AddAPhoto) {
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                }
             }
         },
     ) { padding ->
@@ -319,32 +321,24 @@ private fun Modifier.pinchToZoom(onZoomIn: () -> Unit, onZoomOut: () -> Unit): M
 @Composable
 private fun AlbumCover(dog: Dog?, counts: Map<AlbumItemType, Int>) {
     val total = counts.values.sum()
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.tertiaryContainer)))
-            .padding(18.dp)
-    ) {
-        // 装饰用的小爪印
-        Text("🐾", fontSize = 44.sp, modifier = Modifier.align(Alignment.TopEnd).rotate(18f).alpha(0.3f))
-        Text("🐾", fontSize = 24.sp, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 56.dp).rotate(-20f).alpha(0.22f))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (dog != null) DogAvatar(dog, 60.dp)
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text(
-                    "${dog?.name ?: "狗狗"} 的相册",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-                Text(
-                    if (total == 0) "还空空的，快放点照片进来吧 📸" else "收藏了 $total 个美好瞬间 💛",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                )
+    PawCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), color = Pastel.BLUE.container, ledgeColor = Pastel.BLUE.ledge) {
+        Box(Modifier.fillMaxWidth().padding(18.dp)) {
+            // 装饰用的小爪印
+            Text("🐾", fontSize = 44.sp, modifier = Modifier.align(Alignment.TopEnd).rotate(18f).alpha(0.35f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (dog != null) DogAvatar(dog, 60.dp)
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    Text(
+                        if (total == 0) "还空空的" else "收藏了",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text("$total", fontSize = 40.sp, fontWeight = FontWeight.Black, lineHeight = 44.sp)
+                        Text(" 个美好瞬间", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 7.dp))
+                    }
+                }
             }
         }
     }
@@ -379,26 +373,13 @@ private fun FilterBar(
                 modifier = Modifier.weight(1f),
             )
             // 「日 / 月」切换
-            Row(
-                Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(3.dp)
-            ) {
-                listOf("日" to GridLevel.DAY, "月" to GridLevel.MONTH).forEach { (label, target) ->
-                    val on = level.byMonth == target.byMonth
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
-                            .clickable { if (!on) onLevel(target) }
-                            .padding(horizontal = 14.dp, vertical = 4.dp),
-                    )
-                }
-            }
+            PillSwitcher(
+                listOf(false, true),
+                level.byMonth,
+                { if (it) "月" else "日" },
+                { byMonth -> onLevel(if (byMonth) GridLevel.MONTH else GridLevel.DAY) },
+                fillWidth = false,
+            )
         }
     }
 }

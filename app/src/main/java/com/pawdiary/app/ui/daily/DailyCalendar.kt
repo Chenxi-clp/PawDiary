@@ -2,7 +2,6 @@ package com.pawdiary.app.ui.daily
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +52,8 @@ import com.pawdiary.app.ui.common.PawCard
 import com.pawdiary.app.ui.common.formatTime
 import com.pawdiary.app.ui.common.monthDay
 import com.pawdiary.app.ui.common.weekdayName
+import com.pawdiary.app.ui.theme.Pastel
+import com.pawdiary.app.ui.theme.PawTheme
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -186,11 +187,8 @@ private fun DaySection(
                 modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
             )
         } else {
-            PawCard(
-                Modifier
-                    .fillMaxWidth()
-                    .then(if (highlight) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp)) else Modifier)
-            ) {
+            // 选中的那天，卡片下面的台阶变成粉色
+            PawCard(Modifier.fillMaxWidth(), ledgeColor = if (highlight) Pastel.PINK.strong else PawTheme.extras.ledge) {
                 DayTimeline(logs, onEdit)
             }
         }
@@ -243,7 +241,7 @@ private fun TimelineRow(log: DailyLog, isFirst: Boolean, isLast: Boolean, onClic
                 Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = 6.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest, CircleShape),
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(11.dp)),
                 size = 34.dp,
             )
         }

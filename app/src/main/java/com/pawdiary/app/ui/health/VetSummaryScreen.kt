@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,8 +33,10 @@ import com.pawdiary.app.data.Dog
 import com.pawdiary.app.data.Gender
 import com.pawdiary.app.data.HealthRecord
 import com.pawdiary.app.data.HealthType
+import com.pawdiary.app.data.NeuterStatus
 import com.pawdiary.app.data.WeightRecord
 import com.pawdiary.app.ui.common.PawCard
+import com.pawdiary.app.ui.common.PawDivider
 import com.pawdiary.app.ui.common.PawScaffold
 import com.pawdiary.app.ui.common.ageText
 import com.pawdiary.app.ui.common.currentDog
@@ -45,10 +46,10 @@ import com.pawdiary.app.ui.common.formatTime
 import com.pawdiary.app.ui.common.listPadding
 import com.pawdiary.app.ui.common.pawViewModel
 import com.pawdiary.app.ui.common.toState
+import java.time.LocalDate
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import java.time.LocalDate
 
 /** 摘要里的一段，比如「疫苗」，每行一条 */
 data class SummarySection(val emoji: String, val title: String, val lines: List<String>)
@@ -104,6 +105,14 @@ fun buildVetSummary(
         }
         add("名字：${dog.name}" + (sex?.let { "（$it）" } ?: ""))
         if (dog.breed.isNotBlank()) add("品种：${dog.breed}")
+        when (dog.neutered) {
+            NeuterStatus.YES -> add(
+                "绝育：已绝育" + listOfNotNull(dog.neuterDate?.let(::formatDate), dog.neuterHospital.takeIf { it.isNotBlank() })
+                    .takeIf { it.isNotEmpty() }?.joinToString("，", "（", "）").orEmpty()
+            )
+            NeuterStatus.NO -> add("绝育：未绝育")
+            NeuterStatus.UNKNOWN -> Unit
+        }
         dog.birthday?.let { add("年龄：${ageText(it, today)}（${formatDate(it)} 出生）") }
         weights.lastOrNull()?.let { w ->
             // 和三个月内最早的一次比，看体重趋势
@@ -114,7 +123,7 @@ fun buildVetSummary(
             } ?: ""
             add("体重：${formatNumber(w.weightKg)} kg（${formatDate(w.date)} 称）$trend")
         }
-        sizes.lastOrNull()?.let { add("尺寸：${it.summary()}（${formatDate(it.date)} 量）") }
+        latestSizeSummary(sizes)?.let { add("尺寸：$it（最近一次 ${formatDate(sizes.last().date)} 量）") }
     }
     add(SummarySection("🐶", "基本信息", basic))
 
@@ -221,7 +230,7 @@ fun VetSummaryScreen(onBack: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         s.sections.forEach { section ->
-                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                            PawDivider(Modifier.padding(vertical = 12.dp))
                             Text(
                                 "${section.emoji} ${section.title}",
                                 style = MaterialTheme.typography.titleSmall,

@@ -17,7 +17,7 @@ import java.time.ZoneOffset
 const val DB_NAME = "pawdiary.db"
 
 // 改了表结构就要加 1，并写对应的数据迁移
-const val DB_VERSION = 3
+const val DB_VERSION = 4
 
 @Database(
     entities = [
@@ -44,7 +44,7 @@ abstract class AppDatabase : RoomDatabase() {
         // 注意：以后改表结构时要写数据迁移（Migration），千万不要用 fallbackToDestructiveMigration，那样会清空用户数据
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, DB_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }
@@ -84,6 +84,15 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_milestones_dogId` ON `milestones` (`dogId`)")
         db.execSQL("CREATE TABLE IF NOT EXISTS `body_sizes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dogId` INTEGER NOT NULL, `date` INTEGER NOT NULL, `chestCm` REAL, `neckCm` REAL, `lengthCm` REAL, FOREIGN KEY(`dogId`) REFERENCES `dogs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_body_sizes_dogId` ON `body_sizes` (`dogId`)")
+    }
+}
+
+/** 3 → 4：狗狗档案加上绝育信息，老数据默认「没填」 */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `dogs` ADD COLUMN `neutered` TEXT NOT NULL DEFAULT 'UNKNOWN'")
+        db.execSQL("ALTER TABLE `dogs` ADD COLUMN `neuterDate` INTEGER")
+        db.execSQL("ALTER TABLE `dogs` ADD COLUMN `neuterHospital` TEXT NOT NULL DEFAULT ''")
     }
 }
 
@@ -128,6 +137,22 @@ suspend fun AppDatabase.saveHealthRecord(record: HealthRecord, cost: Double?) = 
             Expense(dogId = record.dogId, category = ExpenseCategory.MEDICAL, amount = cost, date = record.date, note = title)
         )
     }
+}
+
+/** 保存绝育信息；第一次标成「已绝育」时填了花费，顺便记一笔医疗支出 */
+suspend fun AppDatabase.saveNeuter(dog: Dog, cost: Double?) = withTransaction {
+    dogDao().update(dog)
+    if (cost != null && cost > 0) {
+        expenseDao().insert(
+            Expense(dogId = dog.id, category = ExpenseCategory.MEDICAL, amount = cost, date = dog.neuterDate ?: LocalDate.now(), note = "绝育手术")
+        )
+    }
+}
+
+/** 一次量好的体重和尺寸，分别存进两张表（没填的不存） */
+suspend fun AppDatabase.saveMeasurements(weight: WeightRecord?, size: BodySize?) = withTransaction {
+    weight?.let { weightDao().upsert(it) }
+    size?.let { bodySizeDao().upsert(it) }
 }
 
 /** 勾选完成一条提醒；如果是重复提醒，自动生成下一次的 */

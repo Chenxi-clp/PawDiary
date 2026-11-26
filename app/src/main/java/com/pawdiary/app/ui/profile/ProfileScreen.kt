@@ -45,6 +45,7 @@ import coil.compose.AsyncImage
 import com.pawdiary.app.PawApp
 import com.pawdiary.app.data.Dog
 import com.pawdiary.app.data.Gender
+import com.pawdiary.app.data.NeuterStatus
 import com.pawdiary.app.ui.common.ChipSelector
 import com.pawdiary.app.ui.common.DateField
 import com.pawdiary.app.ui.common.DogAvatar
@@ -78,6 +79,7 @@ fun ProfileScreen(initial: Dog?, onBack: (() -> Unit)?, onSaved: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
     var breed by rememberSaveable { mutableStateOf(initial?.breed ?: "") }
     var gender by rememberSaveable { mutableStateOf(initial?.gender ?: Gender.UNKNOWN) }
+    var neutered by rememberSaveable { mutableStateOf(initial?.neutered ?: NeuterStatus.UNKNOWN) }
     var birthday by rememberSaveable { mutableStateOf(initial?.birthday) }
     var adoptDate by rememberSaveable { mutableStateOf(initial?.adoptDate) }
     var note by rememberSaveable { mutableStateOf(initial?.note ?: "") }
@@ -160,6 +162,13 @@ fun ProfileScreen(initial: Dog?, onBack: (() -> Unit)?, onSaved: () -> Unit) {
                 label = { if (it.symbol.isEmpty()) it.label else "${it.symbol} ${it.label}" },
                 onSelect = { gender = it },
             )
+            Text("绝育", style = MaterialTheme.typography.labelLarge)
+            ChipSelector(
+                options = listOf(NeuterStatus.YES, NeuterStatus.NO, NeuterStatus.UNKNOWN),
+                selected = neutered,
+                label = { if (it == NeuterStatus.UNKNOWN) "不清楚" else it.label },
+                onSelect = { neutered = it },
+            )
             DateField("生日", birthday, { birthday = it }, clearable = true)
             DateField("到家的日子", adoptDate, { adoptDate = it }, clearable = true)
             OutlinedTextField(
@@ -177,6 +186,7 @@ fun ProfileScreen(initial: Dog?, onBack: (() -> Unit)?, onSaved: () -> Unit) {
                         name = name.trim(),
                         breed = breed.trim(),
                         gender = gender,
+                        neutered = neutered,
                         birthday = birthday,
                         adoptDate = adoptDate,
                         note = note.trim(),

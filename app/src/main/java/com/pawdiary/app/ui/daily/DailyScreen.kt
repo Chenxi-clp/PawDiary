@@ -16,14 +16,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,11 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -54,9 +49,12 @@ import com.pawdiary.app.ui.common.ChipSelector
 import com.pawdiary.app.ui.common.DateField
 import com.pawdiary.app.ui.common.EditorDialog
 import com.pawdiary.app.ui.common.EmptyState
+import com.pawdiary.app.ui.common.HeaderAction
 import com.pawdiary.app.ui.common.NumberField
 import com.pawdiary.app.ui.common.PawCard
+import com.pawdiary.app.ui.common.PawDivider
 import com.pawdiary.app.ui.common.PawScaffold
+import com.pawdiary.app.ui.common.PillSwitcher
 import com.pawdiary.app.ui.common.TimeField
 import com.pawdiary.app.ui.common.currentDog
 import com.pawdiary.app.ui.common.currentDogState
@@ -64,13 +62,18 @@ import com.pawdiary.app.ui.common.forDog
 import com.pawdiary.app.ui.common.formatNumber
 import com.pawdiary.app.ui.common.formatTime
 import com.pawdiary.app.ui.common.friendlyDate
+import com.pawdiary.app.ui.common.monthDay
 import com.pawdiary.app.ui.common.pawViewModel
 import com.pawdiary.app.ui.common.toState
-import kotlinx.coroutines.launch
+import com.pawdiary.app.ui.common.weekdayName
+import com.pawdiary.app.ui.theme.Pastel
+import com.pawdiary.app.ui.theme.container
+import com.pawdiary.app.ui.theme.ledge
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.TemporalAdjusters
+import kotlinx.coroutines.launch
 
 /** 每种日常事项的代表色：日历上的小点、统计图都用它 */
 val DailyType.color: Color
@@ -127,13 +130,20 @@ fun DailyScreen(onOpenGoals: () -> Unit, onOpenMilestones: () -> Unit) {
 
     PawScaffold(
         title = "日常",
-        actions = { TextButton(onClick = onOpenMilestones) { Text("🎉 狗狗的第一次") } },
+        subtitle = "${monthDay(LocalDate.now())} ${weekdayName(LocalDate.now())}",
+        actions = { HeaderAction("🎉", "狗狗的第一次", onOpenMilestones) },
     ) { padding ->
         Column(Modifier.padding(top = padding.calculateTopPadding())) {
-            ViewSwitcher(view) {
-                view = it
-                prefs.edit().putString(KEY_VIEW, it.name).apply()
-            }
+            PillSwitcher(
+                DailyView.entries,
+                view,
+                { it.label },
+                {
+                    view = it
+                    prefs.edit().putString(KEY_VIEW, it.name).apply()
+                },
+                Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
             val onAddForDay: (LocalDate) -> Unit = { date -> editing = vm.newLog(date = date) }
             when (view) {
                 DailyView.LIST -> DailyListView(logs, onEdit = { editing = it })
@@ -151,35 +161,6 @@ fun DailyScreen(onOpenGoals: () -> Unit, onOpenMilestones: () -> Unit) {
             onSave = { vm.save(it); editing = null },
             onDelete = if (log.id != 0L) ({ vm.delete(log); editing = null }) else null,
         )
-    }
-}
-
-/** 顶部的「列表 / 周历 / 月历 / 分析」切换 */
-@Composable
-private fun ViewSwitcher(view: DailyView, onChange: (DailyView) -> Unit) {
-    Row(
-        Modifier
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(3.dp)
-    ) {
-        DailyView.entries.forEach { v ->
-            val on = v == view
-            Text(
-                v.label,
-                style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.Center,
-                color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(50))
-                    .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
-                    .clickable { if (!on) onChange(v) }
-                    .padding(vertical = 7.dp),
-            )
-        }
     }
 }
 
@@ -223,7 +204,7 @@ private fun DailyListView(logs: List<DailyLog>, onEdit: (DailyLog) -> Unit) {
                 PawCard(Modifier.fillMaxWidth()) {
                     items.forEachIndexed { index, log ->
                         DailyLogRow(log, onClick = { onEdit(log) })
-                        if (index < items.lastIndex) HorizontalDivider(Modifier.padding(start = 64.dp, end = 16.dp))
+                        if (index < items.lastIndex) PawDivider(Modifier.padding(start = 64.dp, end = 16.dp))
                     }
                 }
             }
@@ -249,32 +230,32 @@ private fun DailyHeaderCard(logs: List<DailyLog>) {
     val week = remember(logs) { logs.filter { !it.time.toLocalDate().isBefore(monday) && !it.time.toLocalDate().isAfter(today) } }
     val top = remember(week) { week.groupingBy { it.type }.eachCount().entries.sortedByDescending { it.value }.take(3) }
 
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.tertiaryContainer)))
-            .padding(18.dp)
-    ) {
-        Text("🐾", fontSize = 44.sp, modifier = Modifier.align(Alignment.TopEnd).rotate(18f).alpha(0.3f))
+    PawCard(Modifier.fillMaxWidth(), color = Pastel.PINK.container, ledgeColor = Pastel.PINK.ledge) {
+      Box(Modifier.fillMaxWidth().padding(18.dp)) {
+        Text("🔥", fontSize = 40.sp, modifier = Modifier.align(Alignment.TopEnd).rotate(12f).alpha(if (today in dates) 0.9f else 0.25f))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val onCard = MaterialTheme.colorScheme.onPrimaryContainer
+            val onCard = MaterialTheme.colorScheme.onSurface
             Text(
                 when {
-                    today in dates -> "已连续打卡 $streak 天 🔥"
-                    streak > 0 -> "已连续 $streak 天，今天还没打卡哦"
-                    else -> "今天还没打卡，记一笔吧 ✏️"
+                    today in dates -> "已连续打卡"
+                    streak > 0 -> "已连续打卡，今天还没记哦"
+                    else -> "今天还没打卡"
                 },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = onCard,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text("$streak", fontSize = 44.sp, fontWeight = FontWeight.Black, lineHeight = 48.sp, color = onCard)
+                Text(" 天", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = onCard, modifier = Modifier.padding(bottom = 8.dp))
+            }
             Text(
-                if (week.isEmpty()) "本周还没有记录" else "本周记了 ${week.size} 条：" + top.joinToString("、") { "${it.key.label} ${it.value} 次" },
+                if (week.isEmpty()) "本周还没有记录，点下面的爪印记一笔吧" else "本周记了 ${week.size} 条：" + top.joinToString("、") { "${it.key.label} ${it.value} 次" },
                 style = MaterialTheme.typography.bodyMedium,
-                color = onCard.copy(alpha = 0.8f),
+                fontWeight = FontWeight.SemiBold,
+                color = onCard.copy(alpha = 0.75f),
             )
         }
+      }
     }
 }
 
@@ -303,7 +284,7 @@ fun DailyTypeIcon(type: DailyType, modifier: Modifier = Modifier, size: Dp = 38.
     Box(
         modifier
             .size(size)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(size * 0.32f))
             .background(type.color.copy(alpha = 0.22f)),
         contentAlignment = Alignment.Center,
     ) {

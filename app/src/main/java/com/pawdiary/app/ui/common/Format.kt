@@ -56,6 +56,17 @@ fun ageText(birthday: LocalDate, today: LocalDate = LocalDate.now()): String {
     }
 }
 
+/** 从 [from] 到今天过了多久：1 年 5 个月 / 3 个月 / 12 天 */
+fun sinceText(from: LocalDate, today: LocalDate = LocalDate.now()): String {
+    if (from.isAfter(today)) return "还没到"
+    val p = Period.between(from, today)
+    return when {
+        p.years > 0 -> if (p.months > 0) "${p.years} 年 ${p.months} 个月" else "${p.years} 年"
+        p.months > 0 -> "${p.months} 个月"
+        else -> "${p.days} 天"
+    }
+}
+
 fun birthdayCountdown(birthday: LocalDate, today: LocalDate = LocalDate.now()): String {
     var next = birthday.withYear(today.year)
     if (next.isBefore(today)) next = birthday.withYear(today.year + 1)

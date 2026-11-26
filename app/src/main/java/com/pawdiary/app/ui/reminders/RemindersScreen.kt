@@ -1,7 +1,6 @@
 package com.pawdiary.app.ui.reminders
 
 import android.widget.Toast
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,8 +53,8 @@ import com.pawdiary.app.ui.common.formatDate
 import com.pawdiary.app.ui.common.listPadding
 import com.pawdiary.app.ui.common.pawViewModel
 import com.pawdiary.app.ui.common.toState
-import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlinx.coroutines.launch
 
 class RemindersViewModel(private val app: PawApp) : ViewModel() {
     private val dog = app.currentDogState(viewModelScope)

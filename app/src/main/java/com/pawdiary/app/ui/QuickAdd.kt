@@ -7,11 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +45,7 @@ import com.pawdiary.app.data.MILESTONE_PRESETS
 import com.pawdiary.app.data.Milestone
 import com.pawdiary.app.data.WeightRecord
 import com.pawdiary.app.data.saveHealthRecord
+import com.pawdiary.app.data.saveMeasurements
 import com.pawdiary.app.data.saveMilestone
 import com.pawdiary.app.ui.common.currentDog
 import com.pawdiary.app.ui.common.currentDogState
@@ -56,19 +55,20 @@ import com.pawdiary.app.ui.common.toState
 import com.pawdiary.app.ui.daily.DailyLogEditor
 import com.pawdiary.app.ui.daily.color
 import com.pawdiary.app.ui.expense.ExpenseEditor
-import com.pawdiary.app.ui.health.BodySizeEditor
 import com.pawdiary.app.ui.health.HealthRecordEditor
-import com.pawdiary.app.ui.health.WeightEditor
+import com.pawdiary.app.ui.health.MeasureEditor
 import com.pawdiary.app.ui.milestone.MilestoneEditor
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+/** 「记一笔」里点了「体重尺寸」：还没填任何东西，只知道是哪只狗 */
+private data class NewMeasure(val dogId: Long)
 
 /** 「记一笔」面板里除了日常打卡之外的几项 */
 internal enum class QuickItem(val emoji: String, val label: String, val color: Color) {
-    WEIGHT("⚖️", "体重", Color(0xFF4FC3F7)),
-    SIZE("📏", "尺寸", Color(0xFF81C784)),
+    MEASURE("⚖️", "体重尺寸", Color(0xFF4FC3F7)),
     HEALTH("💉", "健康", Color(0xFFE57373)),
     EXPENSE("💰", "花费", Color(0xFFFFB74D)),
     MILESTONE("🎉", "第一次", Color(0xFFBA68C8)),
@@ -98,8 +98,7 @@ class QuickAddViewModel(private val app: PawApp) : ViewModel() {
         val id = dog.value?.id ?: return null
         val today = LocalDate.now()
         return when (item) {
-            QuickItem.WEIGHT -> WeightRecord(dogId = id, date = today, weightKg = 0.0)
-            QuickItem.SIZE -> BodySize(dogId = id, date = today)
+            QuickItem.MEASURE -> NewMeasure(id)
             QuickItem.HEALTH -> HealthRecord(dogId = id, type = HealthType.VACCINE, title = "", date = today)
             QuickItem.EXPENSE -> Expense(dogId = id, category = ExpenseCategory.FOOD, amount = 0.0, date = today)
             QuickItem.MILESTONE -> Milestone(dogId = id, emoji = "⭐", title = "", date = today)
@@ -107,8 +106,7 @@ class QuickAddViewModel(private val app: PawApp) : ViewModel() {
     }
 
     fun saveLog(log: DailyLog) = viewModelScope.launch { app.db.dailyDao().upsert(log) }
-    fun saveWeight(record: WeightRecord) = viewModelScope.launch { app.db.weightDao().upsert(record) }
-    fun saveSize(size: BodySize) = viewModelScope.launch { app.db.bodySizeDao().upsert(size) }
+    fun saveMeasurements(weight: WeightRecord?, size: BodySize?) = viewModelScope.launch { app.db.saveMeasurements(weight, size) }
     fun saveHealth(record: HealthRecord, cost: Double?) = viewModelScope.launch { app.db.saveHealthRecord(record, cost) }
     fun saveExpense(expense: Expense) = viewModelScope.launch { app.db.expenseDao().upsert(expense) }
     fun saveMilestone(milestone: Milestone, photo: android.net.Uri?, removePhoto: Boolean) =
@@ -171,8 +169,7 @@ fun QuickAdd(sheetOpen: Boolean, onSheetClose: () -> Unit) {
 
     when (val e = editing) {
         is DailyLog -> DailyLogEditor(e, onDismiss = { editing = null }, onSave = { vm.saveLog(it); saved() }, onDelete = null)
-        is WeightRecord -> WeightEditor(e, onDismiss = { editing = null }, onSave = { vm.saveWeight(it); saved() }, onDelete = null)
-        is BodySize -> BodySizeEditor(e, onDismiss = { editing = null }, onSave = { vm.saveSize(it); saved() }, onDelete = null)
+        is NewMeasure -> MeasureEditor(e.dogId, onDismiss = { editing = null }, onSave = { w, s -> vm.saveMeasurements(w, s); saved() })
         is HealthRecord -> HealthRecordEditor(
             e,
             onDismiss = { editing = null },
@@ -213,7 +210,7 @@ private fun QuickTile(emoji: String, label: String, color: Color, count: Int, mo
             Box(
                 Modifier
                     .size(52.dp)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(17.dp))
                     .background(color.copy(alpha = 0.22f)),
                 contentAlignment = Alignment.Center,
             ) {

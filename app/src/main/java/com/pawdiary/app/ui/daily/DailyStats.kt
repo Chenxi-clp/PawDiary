@@ -2,7 +2,6 @@ package com.pawdiary.app.ui.daily
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +35,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -53,10 +51,14 @@ import com.pawdiary.app.data.DailyType
 import com.pawdiary.app.data.GoalPeriod
 import com.pawdiary.app.data.describe
 import com.pawdiary.app.ui.common.PawCard
+import com.pawdiary.app.ui.common.PillSwitcher
 import com.pawdiary.app.ui.common.SectionTitle
 import com.pawdiary.app.ui.common.daysBetween
 import com.pawdiary.app.ui.common.formatNumber
 import com.pawdiary.app.ui.common.monthDay
+import com.pawdiary.app.ui.theme.Pastel
+import com.pawdiary.app.ui.theme.container
+import com.pawdiary.app.ui.theme.ledge
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -108,7 +110,7 @@ fun DailyStatsView(logs: List<DailyLog>, goals: List<DailyGoal>, onOpenGoals: ()
     ) {
         item(key = "range") {
             Column {
-                RangeSwitcher(range) { range = it; anchor = today }
+                PillSwitcher(StatsRange.entries, range, { it.label }, { range = it; anchor = today }, Modifier.padding(top = 4.dp), fillWidth = false)
                 PeriodHeader(
                     title = when (range) {
                         StatsRange.WEEK -> "${monthDay(window.start, today)} – ${monthDay(window.endInclusive, today)}"
@@ -133,31 +135,6 @@ fun DailyStatsView(logs: List<DailyLog>, goals: List<DailyGoal>, onOpenGoals: ()
     }
 }
 
-@Composable
-private fun RangeSwitcher(range: StatsRange, onChange: (StatsRange) -> Unit) {
-    Row(
-        Modifier
-            .padding(top = 4.dp)
-            .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(3.dp)
-    ) {
-        StatsRange.entries.forEach { r ->
-            val on = r == range
-            Text(
-                r.label,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
-                    .clickable { if (!on) onChange(r) }
-                    .padding(horizontal = 16.dp, vertical = 5.dp),
-            )
-        }
-    }
-}
-
 /** 总览：一共记了几次、和上一段比、有记录的天数、做得最多的事 */
 @Composable
 private fun OverviewCard(stats: PeriodStats, previous: PeriodStats, range: StatsRange, isCurrent: Boolean, today: LocalDate) {
@@ -166,20 +143,15 @@ private fun OverviewCard(stats: PeriodStats, previous: PeriodStats, range: Stats
     val prevName = if (isCurrent) "上$unit" else "前一$unit"
     val diff = stats.logs.size - previous.logs.size
     val top = stats.byType.maxByOrNull { it.value.size }
-    val onCard = MaterialTheme.colorScheme.onPrimaryContainer
+    val onCard = MaterialTheme.colorScheme.onSurface
 
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.tertiaryContainer)))
-            .padding(18.dp)
-    ) {
-        Text("📊", fontSize = 40.sp, modifier = Modifier.align(Alignment.TopEnd).alpha(0.35f))
+    PawCard(Modifier.fillMaxWidth(), color = Pastel.YELLOW.container, ledgeColor = Pastel.YELLOW.ledge) {
+      Box(Modifier.fillMaxWidth().padding(18.dp)) {
+        Text("📊", fontSize = 40.sp, modifier = Modifier.align(Alignment.TopEnd).alpha(0.5f))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("${name}一共打卡", style = MaterialTheme.typography.labelLarge, color = onCard.copy(alpha = 0.8f))
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("${stats.logs.size}", fontSize = 36.sp, fontWeight = FontWeight.Bold, color = onCard)
+                Text("${stats.logs.size}", fontSize = 48.sp, fontWeight = FontWeight.Black, lineHeight = 52.sp, color = onCard)
                 Text(" 次", style = MaterialTheme.typography.titleMedium, color = onCard, modifier = Modifier.padding(bottom = 6.dp))
             }
             Text(
@@ -200,6 +172,7 @@ private fun OverviewCard(stats: PeriodStats, previous: PeriodStats, range: Stats
                 color = onCard.copy(alpha = 0.8f),
             )
         }
+      }
     }
 }
 
@@ -455,7 +428,7 @@ private fun WalkCard(walks: List<DailyLog>) {
     val buckets = walks.groupingBy { timeOfDay(it.time.hour) }.eachCount().entries.sortedByDescending { it.value }
     PawCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionTitle("🦮 遛狗详情")
+            SectionTitle("遛狗详情 🦮")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MiniStat("次数", "${walks.size} 次", Modifier.weight(1f))
                 MiniStat("总时长", if (minutes > 0) durationText(minutes) else "—", Modifier.weight(1f))
@@ -501,7 +474,7 @@ private fun MiniStat(label: String, value: String, modifier: Modifier = Modifier
 private fun GoalsEntryCard(goals: List<DailyGoal>, onOpenGoals: () -> Unit) {
     PawCard(Modifier.fillMaxWidth(), onClick = onOpenGoals) {
         Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 12.dp)) {
-            SectionTitle("⏱️ 频率目标") {
+            SectionTitle("频率目标") {
                 TextButton(onClick = onOpenGoals) { Text(if (goals.isEmpty()) "去设置" else "修改") }
             }
             Text(

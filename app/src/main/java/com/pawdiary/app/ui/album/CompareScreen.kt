@@ -78,10 +78,10 @@ import com.pawdiary.app.ui.common.monthDay
 import com.pawdiary.app.ui.common.pawViewModel
 import com.pawdiary.app.ui.common.toState
 import com.pawdiary.app.ui.theme.PawBrown
-import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.map
 
 private const val PREFS = "ui"
 private const val KEY_THEN = "compare_then"

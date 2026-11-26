@@ -1,5 +1,6 @@
 package com.pawdiary.app.ui.common
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -33,6 +36,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,8 +57,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -67,38 +84,79 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.pawdiary.app.PawApp
 import com.pawdiary.app.data.Dog
+import com.pawdiary.app.ui.theme.PawPink
+import com.pawdiary.app.ui.theme.PawTheme
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlin.math.roundToInt
 
-/** 每个页面统一的外框：顶部标题栏 + 右下角按钮 */
+/** 每个页面统一的外框：波点底 + 顶部大标题（上面可以有一行灰色小字）+ 右下角按钮 */
 @Composable
 fun PawScaffold(
     title: String,
     onBack: (() -> Unit)? = null,
+    subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
+        modifier = Modifier.pawBackground(),
         topBar = {
             TopAppBar(
-                title = { Text(title, fontWeight = FontWeight.Bold) },
+                title = {
+                    Column {
+                        if (subtitle != null) {
+                            Text(
+                                subtitle,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                        Text(
+                            title,
+                            // 一级页面的标题又大又粗，二级页面（有返回键）小一号
+                            fontSize = if (onBack == null) 28.sp else 22.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                        )
+                    }
+                },
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回") }
                     }
                 },
                 actions = actions,
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
         floatingActionButton = floatingActionButton,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         // 底部导航栏的留白由外层处理，这里不再重复留
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         content = content,
     )
+}
+
+/** 粉白底色上一层淡淡的小波点 */
+@Composable
+fun Modifier.pawBackground(): Modifier {
+    val background = MaterialTheme.colorScheme.background
+    val dot = PawTheme.extras.dots
+    val density = LocalDensity.current
+    val brush = remember(background, dot, density) {
+        // 画一小块「底色 + 一个点」，然后平铺
+        val step = with(density) { 14.dp.toPx() }.roundToInt().coerceAtLeast(1)
+        val tile = ImageBitmap(step, step)
+        val canvas = androidx.compose.ui.graphics.Canvas(tile)
+        canvas.drawRect(0f, 0f, step.toFloat(), step.toFloat(), Paint().apply { color = background })
+        canvas.drawCircle(Offset(step / 2f, step / 2f), with(density) { 1.6.dp.toPx() }, Paint().apply { color = dot })
+        ShaderBrush(ImageShader(tile, TileMode.Repeated, TileMode.Repeated))
+    }
+    return background(brush)
 }
 
 /** 列表的内边距：左右 16，顶部让出标题栏，底部给悬浮按钮留空间 */
@@ -109,35 +167,136 @@ fun listPadding(scaffoldPadding: PaddingValues, bottom: Dp = 96.dp) = PaddingVal
     bottom = scaffoldPadding.calculateBottomPadding() + bottom,
 )
 
+/** 卡片、按钮底下那道实色「台阶」，看起来像能按下去的小玩具 */
+fun Modifier.ledge(color: Color, radius: Dp, height: Dp = 4.dp): Modifier =
+    drawBehind {
+        val h = height.toPx()
+        drawRoundRect(color, topLeft = Offset(0f, h), size = Size(size.width, size.height - h), cornerRadius = CornerRadius(radius.toPx()))
+    }.padding(bottom = height)
+
+/** 右下角的深梅色药丸按钮 */
 @Composable
-fun AddFab(text: String, onClick: () -> Unit) {
+fun AddFab(text: String, icon: ImageVector = Icons.Filled.Add, onClick: () -> Unit) {
     ExtendedFloatingActionButton(
         onClick = onClick,
-        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-        text = { Text(text) },
+        icon = { Icon(icon, contentDescription = null) },
+        text = { Text(text, fontWeight = FontWeight.Bold) },
+        shape = RoundedCornerShape(50),
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+        modifier = Modifier.ledge(if (PawTheme.extras.dark) Color(0xFFC86A84) else Color(0xFF1E151E), 28.dp, 5.dp),
     )
 }
 
+/**
+ * 白色圆角卡片，底下一道台阶。[color] / [ledgeColor] 可以换成糖果色（见 Pastel）。
+ * 卡片总是撑满 [modifier] 给的宽度。
+ */
 @Composable
 fun PawCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    color: Color = MaterialTheme.colorScheme.surfaceContainerLowest,
+    ledgeColor: Color = PawTheme.extras.ledge,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)
-    val shape = RoundedCornerShape(20.dp)
-    if (onClick != null) {
-        Card(onClick = onClick, modifier = modifier, shape = shape, colors = colors, content = content)
-    } else {
-        Card(modifier = modifier, shape = shape, colors = colors, content = content)
+    val colors = CardDefaults.cardColors(containerColor = color)
+    val shape = RoundedCornerShape(CARD_RADIUS)
+    Box(modifier.ledge(ledgeColor, CARD_RADIUS)) {
+        if (onClick != null) {
+            Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = shape, colors = colors, content = content)
+        } else {
+            Card(modifier = Modifier.fillMaxWidth(), shape = shape, colors = colors, content = content)
+        }
     }
 }
 
+private val CARD_RADIUS = 24.dp
+
+/** 小标题：前面一个粉色爪印，右边可以放「全部」「设置」之类的按钮 */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Icon(Icons.Filled.Pets, contentDescription = null, tint = PawPink, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
         action()
+    }
+}
+
+/** 卡片里分隔每一行的粉色虚线 */
+@Composable
+fun PawDivider(modifier: Modifier = Modifier) {
+    val color = PawTheme.extras.ledge
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(2.dp)
+    ) {
+        drawLine(
+            color,
+            Offset(0f, size.height / 2),
+            Offset(size.width, size.height / 2),
+            strokeWidth = 1.5.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())),
+        )
+    }
+}
+
+/** 一排「药丸」切换：白色底槽，选中的那格变成深梅色 */
+@Composable
+fun <T> PillSwitcher(
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    fillWidth: Boolean = true,
+) {
+    Row(
+        modifier
+            .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+            .ledge(PawTheme.extras.ledge, 50.dp, 3.dp)
+            .clip(RoundedCornerShape(50))
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .padding(4.dp)
+    ) {
+        options.forEach { option ->
+            val on = option == selected
+            Text(
+                label(option),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .then(if (fillWidth) Modifier.weight(1f) else Modifier)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .clickable { if (!on) onSelect(option) }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+/** 标题栏右边的白色小药丸按钮：emoji + 文字 */
+@Composable
+fun HeaderAction(emoji: String, text: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .padding(end = 12.dp)
+            .ledge(PawTheme.extras.ledge, 50.dp, 3.dp)
+            .clip(RoundedCornerShape(50))
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(emoji, fontSize = 15.sp)
+        Spacer(Modifier.width(4.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -160,14 +319,14 @@ fun EmptyState(emoji: String, text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** 圆形 emoji 小图标 */
+/** emoji 小图标：圆角方块，糖果色浅底 */
 @Composable
-fun EmojiBadge(emoji: String, modifier: Modifier = Modifier, size: Dp = 44.dp) {
+fun EmojiBadge(emoji: String, modifier: Modifier = Modifier, size: Dp = 44.dp, color: Color = MaterialTheme.colorScheme.primaryContainer) {
     Box(
         modifier
             .size(size)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer),
+            .clip(RoundedCornerShape(size * 0.32f))
+            .background(color),
         contentAlignment = Alignment.Center,
     ) {
         Text(emoji, fontSize = (size.value * 0.48f).sp)

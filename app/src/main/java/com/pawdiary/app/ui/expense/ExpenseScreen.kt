@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -45,6 +44,7 @@ import com.pawdiary.app.ui.common.EditorDialog
 import com.pawdiary.app.ui.common.EmptyState
 import com.pawdiary.app.ui.common.NumberField
 import com.pawdiary.app.ui.common.PawCard
+import com.pawdiary.app.ui.common.PawDivider
 import com.pawdiary.app.ui.common.PawScaffold
 import com.pawdiary.app.ui.common.currentDog
 import com.pawdiary.app.ui.common.currentDogState
@@ -55,14 +55,14 @@ import com.pawdiary.app.ui.common.friendlyDate
 import com.pawdiary.app.ui.common.listPadding
 import com.pawdiary.app.ui.common.pawViewModel
 import com.pawdiary.app.ui.common.toState
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.YearMonth
 
 class ExpenseViewModel(private val app: PawApp) : ViewModel() {
     private val dog = app.currentDogState(viewModelScope)
@@ -143,7 +143,7 @@ fun ExpenseScreen(onBack: () -> Unit) {
                     PawCard(Modifier.fillMaxWidth()) {
                         items.forEachIndexed { index, expense ->
                             ExpenseRow(expense, onClick = { editing = expense })
-                            if (index < items.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                            if (index < items.lastIndex) PawDivider(Modifier.padding(horizontal = 16.dp))
                         }
                     }
                 }

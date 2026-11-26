@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Home
@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,9 +40,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -53,6 +54,7 @@ import com.pawdiary.app.data.Dog
 import com.pawdiary.app.reminder.Notifications
 import com.pawdiary.app.ui.album.AlbumScreen
 import com.pawdiary.app.ui.album.CompareScreen
+import com.pawdiary.app.ui.common.ledge
 import com.pawdiary.app.ui.daily.DailyScreen
 import com.pawdiary.app.ui.daily.GoalsScreen
 import com.pawdiary.app.ui.expense.ExpenseScreen
@@ -65,6 +67,7 @@ import com.pawdiary.app.ui.reminders.RemindersScreen
 import com.pawdiary.app.ui.settings.SettingsScreen
 import com.pawdiary.app.ui.theme.PawBrown
 import com.pawdiary.app.ui.theme.PawYellow
+import com.pawdiary.app.ui.theme.PawYellowLedge
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     HOME("home", "首页", Icons.Filled.Home),
@@ -103,7 +106,14 @@ fun PawNavHost(dog: Dog) {
                             selected = route == tab.route,
                             onClick = { nav.openTab(tab.route) },
                             icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(tab.label) },
+                            label = { Text(tab.label, fontWeight = if (route == tab.route) FontWeight.Bold else FontWeight.Normal) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.outline,
+                                unselectedTextColor = MaterialTheme.colorScheme.outline,
+                            ),
                         )
                     }
                 }
@@ -169,22 +179,21 @@ private fun RowScope.QuickAddButton(onClick: () -> Unit) {
             .height(80.dp)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             // 文字和旁边标签的文字对齐
-            .padding(bottom = 17.dp),
+            .padding(bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Bottom,
     ) {
         Box(
             Modifier
-                .size(46.dp)
-                .shadow(4.dp, CircleShape)
-                .clip(CircleShape)
+                .ledge(PawYellowLedge, 15.dp, 4.dp)
+                .size(44.dp)
+                .clip(RoundedCornerShape(15.dp))
                 .background(PawYellow)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Filled.Pets, contentDescription = "记一笔", tint = PawBrown, modifier = Modifier.size(28.dp))
         }
-        Spacer(Modifier.height(2.dp))
-        Text("记一笔", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("记一笔", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
     }
 }

@@ -1,43 +1,45 @@
 package com.pawdiary.app.ui.health
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
@@ -45,35 +47,62 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.pawdiary.app.PawApp
 import com.pawdiary.app.data.BodySize
+import com.pawdiary.app.data.Dog
 import com.pawdiary.app.data.HealthRecord
 import com.pawdiary.app.data.HealthType
+import com.pawdiary.app.data.NeuterStatus
 import com.pawdiary.app.data.WeightRecord
 import com.pawdiary.app.data.saveHealthRecord
+import com.pawdiary.app.data.saveMeasurements
+import com.pawdiary.app.data.saveNeuter
 import com.pawdiary.app.ui.common.AddFab
 import com.pawdiary.app.ui.common.ChipSelector
 import com.pawdiary.app.ui.common.DateField
 import com.pawdiary.app.ui.common.EditorDialog
 import com.pawdiary.app.ui.common.EmojiBadge
 import com.pawdiary.app.ui.common.EmptyState
+import com.pawdiary.app.ui.common.HeaderAction
 import com.pawdiary.app.ui.common.NumberField
 import com.pawdiary.app.ui.common.PawCard
 import com.pawdiary.app.ui.common.PawScaffold
+import com.pawdiary.app.ui.common.PillSwitcher
 import com.pawdiary.app.ui.common.SectionTitle
+import com.pawdiary.app.ui.common.ageText
 import com.pawdiary.app.ui.common.currentDog
 import com.pawdiary.app.ui.common.currentDogState
 import com.pawdiary.app.ui.common.daysBetween
 import com.pawdiary.app.ui.common.dueText
 import com.pawdiary.app.ui.common.forDog
 import com.pawdiary.app.ui.common.formatDate
-import com.pawdiary.app.ui.common.formatNumber
-import com.pawdiary.app.ui.common.friendlyDate
+import com.pawdiary.app.ui.common.monthDay
 import com.pawdiary.app.ui.common.pawViewModel
+import com.pawdiary.app.ui.common.sinceText
 import com.pawdiary.app.ui.common.toState
-import kotlinx.coroutines.launch
+import com.pawdiary.app.ui.theme.Pastel
+import com.pawdiary.app.ui.theme.container
+import com.pawdiary.app.ui.theme.ledge
 import java.time.LocalDate
+import kotlinx.coroutines.launch
+
+/** 健康页的两部分 */
+enum class HealthView(val label: String) {
+    RECORDS("健康记录"),
+    GROWTH("体重尺寸"),
+}
+
+/** 每种健康记录的糖果色 */
+val HealthType.pastel: Pastel
+    get() = when (this) {
+        HealthType.VACCINE -> Pastel.BLUE
+        HealthType.DEWORM_IN -> Pastel.MINT
+        HealthType.DEWORM_OUT -> Pastel.YELLOW
+        HealthType.CHECKUP -> Pastel.LAVENDER
+        HealthType.ILLNESS -> Pastel.PINK
+        HealthType.OTHER -> Pastel.PEACH
+    }
 
 class HealthViewModel(private val app: PawApp) : ViewModel() {
-    private val dog = app.currentDogState(viewModelScope)
+    val dog = app.currentDogState(viewModelScope)
     val records = app.currentDog().forDog(emptyList()) { app.db.healthDao().observe(it) }.toState(viewModelScope, emptyList())
     val weights = app.currentDog().forDog(emptyList()) { app.db.weightDao().observe(it) }.toState(viewModelScope, emptyList())
     val sizes = app.currentDog().forDog(emptyList()) { app.db.bodySizeDao().observe(it) }.toState(viewModelScope, emptyList())
@@ -81,8 +110,21 @@ class HealthViewModel(private val app: PawApp) : ViewModel() {
     fun newRecord(): HealthRecord? =
         dog.value?.let { HealthRecord(dogId = it.id, type = HealthType.VACCINE, title = "", date = LocalDate.now()) }
 
-    fun newWeight(): WeightRecord? = dog.value?.let { WeightRecord(dogId = it.id, date = LocalDate.now(), weightKg = 0.0) }
-    fun newSize(): BodySize? = dog.value?.let { BodySize(dogId = it.id, date = LocalDate.now()) }
+    /** 照着上一次再记一次：名称、医院沿用，下次时间按上次的间隔往后推 */
+    fun repeatRecord(type: HealthType, last: HealthRecord?): HealthRecord? {
+        val today = LocalDate.now()
+        val gap = last?.nextDate?.let { daysBetween(last.date, it) }?.takeIf { it > 0 }
+        return dog.value?.let {
+            HealthRecord(
+                dogId = it.id,
+                type = type,
+                title = last?.title ?: "",
+                date = today,
+                nextDate = gap?.let { g -> today.plusDays(g) },
+                hospital = last?.hospital ?: "",
+            )
+        }
+    }
 
     fun saveRecord(record: HealthRecord, cost: Double?) = viewModelScope.launch { app.db.saveHealthRecord(record, cost) }
     fun deleteRecord(record: HealthRecord) = viewModelScope.launch { app.db.healthDao().delete(record) }
@@ -90,41 +132,58 @@ class HealthViewModel(private val app: PawApp) : ViewModel() {
     fun deleteWeight(record: WeightRecord) = viewModelScope.launch { app.db.weightDao().delete(record) }
     fun saveSize(size: BodySize) = viewModelScope.launch { app.db.bodySizeDao().upsert(size) }
     fun deleteSize(size: BodySize) = viewModelScope.launch { app.db.bodySizeDao().delete(size) }
+    fun saveMeasurements(weight: WeightRecord?, size: BodySize?) = viewModelScope.launch { app.db.saveMeasurements(weight, size) }
+    fun saveNeuter(dog: Dog, cost: Double?) = viewModelScope.launch { app.db.saveNeuter(dog, cost) }
 }
 
 @Composable
 fun HealthScreen(onOpenVetSummary: () -> Unit) {
     val vm = pawViewModel { HealthViewModel(it) }
+    val dog by vm.dog.collectAsStateWithLifecycle()
     val records by vm.records.collectAsStateWithLifecycle()
     val weights by vm.weights.collectAsStateWithLifecycle()
     val sizes by vm.sizes.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var view by rememberSaveable { mutableStateOf(HealthView.RECORDS) }
     var editingRecord by remember { mutableStateOf<HealthRecord?>(null) }
     var editingWeight by remember { mutableStateOf<WeightRecord?>(null) }
     var editingSize by remember { mutableStateOf<BodySize?>(null) }
+    var measuring by remember { mutableStateOf(false) }
+    var editingNeuter by remember { mutableStateOf(false) }
 
     PawScaffold(
         title = "健康",
-        actions = { TextButton(onClick = onOpenVetSummary) { Text("📋 就医摘要") } },
+        subtitle = dog?.let { d -> listOfNotNull(d.name, d.birthday?.let { ageText(it) }).joinToString(" · ") },
+        actions = { HeaderAction("📋", "就医摘要", onOpenVetSummary) },
         floatingActionButton = {
-            when (tab) {
-                0 -> AddFab("添加记录") { editingRecord = vm.newRecord() }
-                1 -> AddFab("记体重") { editingWeight = vm.newWeight() }
-                else -> AddFab("记尺寸") { editingSize = vm.newSize() }
+            when (view) {
+                HealthView.RECORDS -> AddFab("添加记录") { editingRecord = vm.newRecord() }
+                HealthView.GROWTH -> AddFab("记体重尺寸") { measuring = true }
             }
         },
     ) { padding ->
         Column(Modifier.padding(top = padding.calculateTopPadding())) {
-            TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
-                val unselected = MaterialTheme.colorScheme.onSurfaceVariant
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("健康记录") }, unselectedContentColor = unselected)
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("体重") }, unselectedContentColor = unselected)
-                Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("尺寸") }, unselectedContentColor = unselected)
-            }
-            when (tab) {
-                0 -> RecordList(records, onClick = { editingRecord = it })
-                1 -> WeightList(weights, onClick = { editingWeight = it })
-                else -> BodySizeList(sizes, onClick = { editingSize = it })
+            PillSwitcher(
+                HealthView.entries,
+                view,
+                { it.label },
+                { view = it },
+                Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+            when (view) {
+                HealthView.RECORDS -> RecordsView(
+                    dog = dog,
+                    records = records,
+                    onEdit = { editingRecord = it },
+                    onRepeat = { type, last -> editingRecord = vm.repeatRecord(type, last) },
+                    onEditNeuter = { editingNeuter = true },
+                )
+                HealthView.GROWTH -> GrowthView(
+                    dog = dog,
+                    weights = weights,
+                    sizes = sizes,
+                    onEditWeight = { editingWeight = it },
+                    onEditSize = { editingSize = it },
+                )
             }
         }
     }
@@ -153,69 +212,209 @@ fun HealthScreen(onOpenVetSummary: () -> Unit) {
             onDelete = if (size.id != 0L) ({ vm.deleteSize(size); editingSize = null }) else null,
         )
     }
+    val d = dog
+    if (measuring && d != null) {
+        MeasureEditor(
+            dogId = d.id,
+            onDismiss = { measuring = false },
+            onSave = { w, s -> vm.saveMeasurements(w, s); measuring = false },
+        )
+    }
+    if (editingNeuter && d != null) {
+        NeuterEditor(
+            dog = d,
+            onDismiss = { editingNeuter = false },
+            onSave = { updated, cost -> vm.saveNeuter(updated, cost); editingNeuter = false },
+        )
+    }
 }
 
 // ---------------- 健康记录 ----------------
 
 @Composable
-private fun RecordList(records: List<HealthRecord>, onClick: (HealthRecord) -> Unit) {
-    if (records.isEmpty()) {
-        EmptyState("💉", "还没有健康记录\n疫苗、驱虫、体检、看病都可以记在这里\n填了「下次时间」会自动提醒你")
-        return
-    }
+private fun RecordsView(
+    dog: Dog?,
+    records: List<HealthRecord>,
+    onEdit: (HealthRecord) -> Unit,
+    onRepeat: (HealthType, HealthRecord?) -> Unit,
+    onEditNeuter: () -> Unit,
+) {
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { LastTimeCard(records) }
-        items(records, key = { it.id }) { record -> RecordCard(record, onClick = { onClick(record) }) }
+        // 这一格一直占着（狗狗信息稍晚才读到），免得读到后把列表往下顶
+        item(key = "neuter") { if (dog != null) NeuterCard(dog, onEditNeuter) }
+        item(key = "due-title") { SectionTitle("驱虫疫苗", Modifier.padding(top = 6.dp, start = 2.dp)) }
+        item(key = "due") {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(HealthType.VACCINE, HealthType.DEWORM_IN, HealthType.DEWORM_OUT).forEach { type ->
+                    DueRingCard(type, records.firstOrNull { it.type == type }, Modifier.weight(1f), onRepeat)
+                }
+            }
+        }
+        item(key = "list-title") { SectionTitle("全部记录", Modifier.padding(top = 6.dp, start = 2.dp)) }
+        if (records.isEmpty()) {
+            item(key = "empty") { EmptyState("💉", "还没有健康记录\n疫苗、驱虫、体检、看病都可以记在这里\n填了「下次时间」会自动提醒你") }
+        }
+        items(records, key = { it.id }) { record -> RecordCard(record, dog, onClick = { onEdit(record) }) }
     }
 }
 
-/** 一眼看到上次疫苗 / 驱虫是什么时候 */
+/** 绝育信息卡：蓝色小卡片，点开修改 */
 @Composable
-private fun LastTimeCard(records: List<HealthRecord>) {
+private fun NeuterCard(dog: Dog, onClick: () -> Unit) {
     val today = LocalDate.now()
-    PawCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SectionTitle("最近一次")
-            listOf(HealthType.VACCINE, HealthType.DEWORM_IN, HealthType.DEWORM_OUT).forEach { type ->
-                val last = records.firstOrNull { it.type == type }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${type.emoji} ${type.label}", modifier = Modifier.width(110.dp))
-                    Text(
-                        when {
-                            last == null -> "暂无记录"
-                            last.date == today -> "${formatDate(last.date)}（今天）"
-                            else -> "${formatDate(last.date)}（${daysBetween(last.date, today)} 天前）"
-                        },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+    PawCard(Modifier.fillMaxWidth(), onClick = onClick, color = Pastel.BLUE.container, ledgeColor = Pastel.BLUE.ledge) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            EmojiBadge("✂️", size = 48.dp, color = MaterialTheme.colorScheme.surfaceContainerLowest)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("绝育", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    when (dog.neutered) {
+                        NeuterStatus.YES -> "已绝育"
+                        NeuterStatus.NO -> "未绝育"
+                        NeuterStatus.UNKNOWN -> "还没填"
+                    },
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+                Text(
+                    when (dog.neutered) {
+                        NeuterStatus.YES -> listOfNotNull(
+                            dog.neuterDate?.let { "${formatDate(it)}（${sinceText(it, today)}前）" },
+                            dog.neuterHospital.takeIf { it.isNotBlank() },
+                        ).joinToString(" · ").ifEmpty { "可以补上做手术的日期和医院" }
+                        NeuterStatus.NO -> "打算绝育的话，可以和兽医商量合适的时间"
+                        NeuterStatus.UNKNOWN -> "点这里填写，看病时医生常会问"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
+            Text("修改 ›", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
+/** 疫苗 / 驱虫的到期倒计时：圆环越短越快到期 */
 @Composable
-private fun RecordCard(record: HealthRecord, onClick: () -> Unit) {
+private fun DueRingCard(type: HealthType, last: HealthRecord?, modifier: Modifier, onRepeat: (HealthType, HealthRecord?) -> Unit) {
+    val today = LocalDate.now()
+    val next = last?.nextDate
+    val daysLeft = next?.let { daysBetween(today, it) }
+    val remaining = if (last != null && next != null) {
+        val total = daysBetween(last.date, next).coerceAtLeast(1)
+        (daysBetween(today, next).toFloat() / total).coerceIn(0f, 1f)
+    } else 0f
+    val overdue = daysLeft != null && daysLeft < 0
+    val track = MaterialTheme.colorScheme.surfaceVariant
+    val arc = if (overdue) MaterialTheme.colorScheme.error else type.pastel.strong
+
+    PawCard(modifier) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(66.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val stroke = 7.dp.toPx()
+                    val inset = stroke / 2
+                    val arcSize = Size(size.width - stroke, size.height - stroke)
+                    drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+                    val sweep = if (overdue) 360f else 360f * remaining
+                    if (sweep > 0f) drawArc(arc, -90f, sweep, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    when {
+                        last == null -> Text("—", fontSize = 20.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.outline)
+                        daysLeft == null -> Text("✓", fontSize = 20.sp, fontWeight = FontWeight.Black)
+                        else -> {
+                            Text(
+                                if (overdue) "${-daysLeft}" else "$daysLeft",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Black,
+                                color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                                lineHeight = 22.sp,
+                            )
+                            Text(if (overdue) "天前" else "天", fontSize = 10.sp, lineHeight = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("${type.emoji}${type.label}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(
+                when {
+                    last == null -> "还没记录"
+                    next == null -> "上次 ${monthDay(last.date, today)}"
+                    daysLeft == 0L -> "今天到期"
+                    overdue -> "已过期"
+                    next.year == today.year -> "${next.monthValue}月${next.dayOfMonth}日到期"
+                    else -> "${next.year}.${next.monthValue}.${next.dayOfMonth}"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "记一次",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(type.pastel.container)
+                    .clickable { onRepeat(type, last) }
+                    .padding(horizontal = 14.dp, vertical = 5.dp),
+            )
+        }
+    }
+}
+
+/** 一条健康记录：左边彩色日期块，右边内容 */
+@Composable
+private fun RecordCard(record: HealthRecord, dog: Dog?, onClick: () -> Unit) {
+    val today = LocalDate.now()
     PawCard(Modifier.fillMaxWidth(), onClick = onClick) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-            EmojiBadge(record.type.emoji)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(record.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
+            Column(
+                Modifier
+                    .size(58.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(record.type.pastel.container),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text("${record.date.monthValue}/${record.date.dayOfMonth}", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                 Text(
-                    "${record.type.label} · ${formatDate(record.date)}" + if (record.hospital.isNotBlank()) " · ${record.hospital}" else "",
+                    dog?.birthday?.takeIf { !it.isAfter(record.date) }?.let { ageText(it, record.date) } ?: "${record.date.year}",
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("${record.type.emoji} ${record.title}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    listOfNotNull(record.type.label, record.date.year.takeIf { it != today.year }?.let { "${it}年" }, record.hospital.takeIf { it.isNotBlank() })
+                        .joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                record.nextDate?.let {
+                record.nextDate?.let { next ->
+                    val overdue = next.isBefore(today)
                     Text(
-                        "下次：${formatDate(it)}（${dueText(it)}）",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        "下次 ${formatDate(next)} · ${dueText(next, today)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (overdue) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (overdue) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer)
+                            .padding(horizontal = 10.dp, vertical = 3.dp),
                     )
                 }
                 if (record.note.isNotBlank()) {
@@ -299,137 +498,48 @@ fun HealthRecordEditor(
     }
 }
 
-// ---------------- 体重 ----------------
-
+/** 填写 / 修改绝育信息。第一次标成「已绝育」时可以顺便记花费 */
 @Composable
-private fun WeightList(weights: List<WeightRecord>, onClick: (WeightRecord) -> Unit) {
-    if (weights.isEmpty()) {
-        EmptyState("⚖️", "还没有体重记录\n定期称一称，关注狗狗的成长")
-        return
-    }
-    val latest = weights.last()
-    val previous = weights.getOrNull(weights.size - 2)
-    LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item {
-            PawCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("最新体重", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(formatNumber(latest.weightKg), fontSize = 36.sp, fontWeight = FontWeight.Bold)
-                        Text(" kg", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 6.dp))
-                        Spacer(Modifier.weight(1f))
-                        if (previous != null) {
-                            val diff = latest.weightKg - previous.weightKg
-                            Text(
-                                when {
-                                    diff > 0.005 -> "比上次 +${formatNumber(diff)} kg"
-                                    diff < -0.005 -> "比上次 ${formatNumber(diff)} kg"
-                                    else -> "和上次一样"
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(bottom = 8.dp),
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    if (weights.size >= 2) {
-                        WeightChart(weights.takeLast(30))
-                    } else {
-                        Text(
-                            "再记录一次，就能看到体重变化曲线啦",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
-        item { SectionTitle("历史记录", Modifier.padding(top = 8.dp, start = 4.dp)) }
-        items(weights.reversed(), key = { it.id }) { w ->
-            PawCard(Modifier.fillMaxWidth(), onClick = { onClick(w) }) {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(friendlyDate(w.date), modifier = Modifier.weight(1f))
-                    Text("${formatNumber(w.weightKg)} kg", fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-    }
-}
-
-/** 体重折线图（横轴按日期比例排布） */
-@Composable
-private fun WeightChart(points: List<WeightRecord>) {
-    val lineColor = MaterialTheme.colorScheme.primary
-    val gridColor = MaterialTheme.colorScheme.outlineVariant
-    val labelStyle = TextStyle(fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val measurer = rememberTextMeasurer()
-
-    Canvas(
-        Modifier
-            .fillMaxWidth()
-            .height(180.dp)
-    ) {
-        val minW = points.minOf { it.weightKg }
-        val maxW = points.maxOf { it.weightKg }
-        val pad = maxOf((maxW - minW) * 0.2, 0.5)
-        val low = minW - pad
-        val high = maxW + pad
-        val firstDay = points.first().date.toEpochDay()
-        val spanDays = (points.last().date.toEpochDay() - firstDay).coerceAtLeast(1)
-
-        val left = 36.dp.toPx()
-        val bottom = size.height - 20.dp.toPx()
-        val top = 8.dp.toPx()
-        val right = size.width - 8.dp.toPx()
-
-        fun x(p: WeightRecord) = left + (right - left) * (p.date.toEpochDay() - firstDay) / spanDays.toFloat()
-        fun y(w: Double) = (bottom - (bottom - top) * ((w - low) / (high - low))).toFloat()
-
-        // 横向网格线 + 刻度
-        for (i in 0..2) {
-            val w = low + (high - low) * i / 2
-            val gy = y(w)
-            drawLine(gridColor, Offset(left, gy), Offset(right, gy), strokeWidth = 1.dp.toPx())
-            drawText(measurer, formatNumber(w), Offset(0f, gy - 7.dp.toPx()), labelStyle)
-        }
-
-        // 折线
-        val path = Path()
-        points.forEachIndexed { i, p -> if (i == 0) path.moveTo(x(p), y(p.weightKg)) else path.lineTo(x(p), y(p.weightKg)) }
-        drawPath(path, lineColor, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
-        points.forEach { p -> drawCircle(lineColor, radius = 4.dp.toPx(), center = Offset(x(p), y(p.weightKg))) }
-
-        // 首尾日期
-        val firstLabel = measurer.measure("${points.first().date.monthValue}/${points.first().date.dayOfMonth}", labelStyle)
-        val lastLabel = measurer.measure("${points.last().date.monthValue}/${points.last().date.dayOfMonth}", labelStyle)
-        drawText(firstLabel, topLeft = Offset(left, bottom + 4.dp.toPx()))
-        drawText(lastLabel, topLeft = Offset(right - lastLabel.size.width, bottom + 4.dp.toPx()))
-    }
-}
-
-@Composable
-fun WeightEditor(
-    initial: WeightRecord,
-    onDismiss: () -> Unit,
-    onSave: (WeightRecord) -> Unit,
-    onDelete: (() -> Unit)?,
-) {
-    var date by remember { mutableStateOf(initial.date) }
-    var weight by remember { mutableStateOf(if (initial.weightKg > 0) formatNumber(initial.weightKg) else "") }
-    val kg = weight.toDoubleOrNull()
+private fun NeuterEditor(dog: Dog, onDismiss: () -> Unit, onSave: (Dog, Double?) -> Unit) {
+    var status by remember { mutableStateOf(dog.neutered) }
+    var date by remember { mutableStateOf(dog.neuterDate) }
+    var hospital by remember { mutableStateOf(dog.neuterHospital) }
+    var cost by remember { mutableStateOf("") }
+    val firstTime = dog.neutered != NeuterStatus.YES
 
     EditorDialog(
-        title = if (initial.id == 0L) "记体重" else "编辑体重",
+        title = "✂️ 绝育信息",
         onDismiss = onDismiss,
-        onDelete = onDelete,
-        saveEnabled = kg != null && kg > 0,
-        onSave = { onSave(initial.copy(date = date, weightKg = kg ?: 0.0)) },
+        onSave = {
+            val yes = status == NeuterStatus.YES
+            onSave(
+                dog.copy(neutered = status, neuterDate = date.takeIf { yes }, neuterHospital = if (yes) hospital.trim() else ""),
+                cost.toDoubleOrNull().takeIf { yes && firstTime },
+            )
+        },
     ) {
-        DateField("日期", date, { it?.let { d -> date = d } })
-        NumberField("体重", weight, { weight = it }, suffix = "kg")
+        ChipSelector(
+            listOf(NeuterStatus.YES, NeuterStatus.NO, NeuterStatus.UNKNOWN),
+            status,
+            { if (it == NeuterStatus.UNKNOWN) "不清楚" else it.label },
+            { status = it },
+        )
+        if (status == NeuterStatus.YES) {
+            DateField("做手术的日期（选填）", date, { date = it }, clearable = true)
+            OutlinedTextField(
+                value = hospital,
+                onValueChange = { hospital = it },
+                label = { Text("医院（选填）") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (firstTime) NumberField("花费（选填，会自动记入账本）", cost, { cost = it }, suffix = "元")
+        }
+        Text(
+            "绝育情况也会出现在「就医摘要」里。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Start,
+        )
     }
 }

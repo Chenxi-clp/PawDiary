@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -21,7 +20,6 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,11 +44,13 @@ import com.pawdiary.app.data.DailyLog
 import com.pawdiary.app.data.DailyType
 import com.pawdiary.app.data.Dog
 import com.pawdiary.app.data.GoalStatus
-import com.pawdiary.app.data.goalStatus
+import com.pawdiary.app.data.NeuterStatus
 import com.pawdiary.app.data.Reminder
 import com.pawdiary.app.data.completeReminder
+import com.pawdiary.app.data.goalStatus
 import com.pawdiary.app.ui.common.DogAvatar
 import com.pawdiary.app.ui.common.PawCard
+import com.pawdiary.app.ui.common.PawDivider
 import com.pawdiary.app.ui.common.PawScaffold
 import com.pawdiary.app.ui.common.SectionTitle
 import com.pawdiary.app.ui.common.ageText
@@ -61,16 +61,19 @@ import com.pawdiary.app.ui.common.forDog
 import com.pawdiary.app.ui.common.formatMoney
 import com.pawdiary.app.ui.common.formatNumber
 import com.pawdiary.app.ui.common.listPadding
+import com.pawdiary.app.ui.common.monthDay
 import com.pawdiary.app.ui.common.pawViewModel
 import com.pawdiary.app.ui.common.toState
+import com.pawdiary.app.ui.common.weekdayName
 import com.pawdiary.app.ui.daily.DailyLogEditor
 import com.pawdiary.app.ui.daily.DailyLogRow
 import com.pawdiary.app.ui.daily.GoalStatusRow
+import com.pawdiary.app.ui.daily.color
 import com.pawdiary.app.ui.reminders.ReminderRow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 
 class HomeViewModel(private val app: PawApp) : ViewModel() {
     private val db = app.db
@@ -124,6 +127,7 @@ fun HomeScreen(
 
     PawScaffold(
         title = "汪汪日记",
+        subtitle = "${monthDay(today)} ${weekdayName(today)}",
         actions = {
             IconButton(onClick = onOpenReminders) {
                 BadgedBox(badge = { if (urgentCount > 0) Badge { Text("$urgentCount") } }) {
@@ -191,7 +195,11 @@ private fun DogCard(dog: Dog, onEdit: () -> Unit) {
                             )
                         }
                     }
-                    val info = listOfNotNull(dog.breed.takeIf { it.isNotBlank() }, dog.birthday?.let { ageText(it, today) })
+                    val info = listOfNotNull(
+                        dog.breed.takeIf { it.isNotBlank() },
+                        dog.birthday?.let { ageText(it, today) },
+                        NeuterStatus.YES.label.takeIf { dog.neutered == NeuterStatus.YES },
+                    )
                     if (info.isNotEmpty()) {
                         Text(info.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -227,7 +235,7 @@ private fun StatCard(label: String, value: String, modifier: Modifier = Modifier
         Column(Modifier.padding(horizontal = 12.dp, vertical = 14.dp)) {
             Text("$label ›", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
-            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(value, fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1)
         }
     }
 }
@@ -246,7 +254,7 @@ private fun TodayCard(logs: List<DailyLog>, onQuickAdd: (DailyType) -> Unit, onL
                 Spacer(Modifier.height(8.dp))
             }
             if (logs.isNotEmpty()) {
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                PawDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 logs.forEach { log -> DailyLogRow(log, onClick = { onLogClick(log) }) }
             } else {
                 Text(
@@ -273,8 +281,8 @@ private fun QuickButton(type: DailyType, count: Int, modifier: Modifier = Modifi
             Box(
                 Modifier
                     .size(48.dp)
-                    .clip(CircleShape)
-                    .background(if (count > 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer),
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(type.color.copy(alpha = if (count > 0) 0.4f else 0.18f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(type.emoji, fontSize = 22.sp)

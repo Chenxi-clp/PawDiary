@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,15 +46,16 @@ import com.pawdiary.app.data.AlbumItemType
 import com.pawdiary.app.data.Backup
 import com.pawdiary.app.reminder.Notifications
 import com.pawdiary.app.ui.common.PawCard
+import com.pawdiary.app.ui.common.PawDivider
 import com.pawdiary.app.ui.common.PawScaffold
 import com.pawdiary.app.ui.common.SectionTitle
 import com.pawdiary.app.ui.common.daysBetween
 import com.pawdiary.app.ui.common.friendlyDate
 import com.pawdiary.app.ui.common.listPadding
 import com.pawdiary.app.ui.common.pawViewModel
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.system.exitProcess
+import kotlinx.coroutines.launch
 
 class BackupViewModel(private val app: PawApp) : ViewModel() {
     var busy by mutableStateOf<String?>(null)
@@ -111,7 +111,7 @@ fun SettingsScreen(onBack: () -> Unit, onEditProfile: () -> Unit) {
             item {
                 PawCard(Modifier.fillMaxWidth()) {
                     SettingsRow(Icons.Filled.Edit, "编辑狗狗档案", onClick = onEditProfile)
-                    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                    PawDivider(Modifier.padding(horizontal = 16.dp))
                     SettingsRow(Icons.Filled.Notifications, "通知设置", onClick = { Notifications.openSettings(context) })
                 }
             }
@@ -132,7 +132,7 @@ fun SettingsScreen(onBack: () -> Unit, onEditProfile: () -> Unit) {
                         subtitle = lastBackupText(vm.lastBackup),
                         onClick = { exportLauncher.launch(Backup.suggestedFileName()) },
                     )
-                    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                    PawDivider(Modifier.padding(horizontal = 16.dp))
                     SettingsRow(
                         Icons.Filled.Restore,
                         "从备份恢复",

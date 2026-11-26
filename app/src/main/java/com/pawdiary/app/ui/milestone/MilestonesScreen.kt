@@ -8,7 +8,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,17 +25,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +48,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -79,8 +78,11 @@ import com.pawdiary.app.ui.common.listPadding
 import com.pawdiary.app.ui.common.monthDay
 import com.pawdiary.app.ui.common.pawViewModel
 import com.pawdiary.app.ui.common.toState
-import kotlinx.coroutines.launch
+import com.pawdiary.app.ui.theme.Pastel
+import com.pawdiary.app.ui.theme.container
+import com.pawdiary.app.ui.theme.ledge
 import java.time.LocalDate
+import kotlinx.coroutines.launch
 
 /** 自己写的「第一次」可以挑的图标 */
 private val EMOJI_CHOICES = listOf("⭐", "🎉", "🐾", "❤️", "🏆", "🎈", "🌸", "📸", "🍖", "🎾", "🌈", "👑")
@@ -124,7 +126,7 @@ fun MilestonesScreen(onBack: () -> Unit) {
             if (waiting.isNotEmpty()) {
                 item {
                     Column(Modifier.padding(top = 20.dp)) {
-                        SectionTitle("🔒 等待解锁", Modifier.padding(start = 4.dp))
+                        SectionTitle("等待解锁 🔒", Modifier.padding(start = 4.dp))
                         Text(
                             "点一下就能记下来",
                             style = MaterialTheme.typography.bodySmall,
@@ -159,27 +161,20 @@ fun MilestonesScreen(onBack: () -> Unit) {
 
 @Composable
 private fun MilestoneCover(dog: Dog?, count: Int) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(bottom = 16.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFFFFE0B2), Color(0xFFF8BBD0))))
-            .padding(18.dp)
-    ) {
-        Text("🎉", fontSize = 44.sp, modifier = Modifier.align(Alignment.TopEnd).rotate(15f).alpha(0.4f))
-        Column {
-            Text(
-                "${dog?.name ?: "狗狗"} 的第一次",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF4A2A10),
-            )
-            Text(
-                if (count == 0) "每一个第一次都值得记住 💛" else "已经解锁了 $count 个第一次 🏅",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF4A2A10).copy(alpha = 0.8f),
-            )
+    PawCard(Modifier.fillMaxWidth().padding(bottom = 16.dp), color = Pastel.PEACH.container, ledgeColor = Pastel.PEACH.ledge) {
+        Box(Modifier.fillMaxWidth().padding(18.dp)) {
+            Text("🎉", fontSize = 44.sp, modifier = Modifier.align(Alignment.TopEnd).rotate(15f).alpha(0.5f))
+            Column {
+                Text(
+                    if (count == 0) "每一个第一次都值得记住 💛" else "${dog?.name ?: "狗狗"} 已经解锁了",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text("$count", fontSize = 44.sp, fontWeight = FontWeight.Black, lineHeight = 48.sp)
+                    Text(" 个第一次 🏅", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+                }
+            }
         }
     }
 }
@@ -210,8 +205,8 @@ private fun MilestoneItem(m: Milestone, dog: Dog?, isFirst: Boolean, isLast: Boo
                     .align(Alignment.TopCenter)
                     .padding(top = 6.dp)
                     .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(Color(0xFFFFE0B2), Color(0xFFF8BBD0)))),
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(Pastel.PEACH.container),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(m.emoji, fontSize = 20.sp)
