@@ -43,6 +43,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pawdiary.app.PawApp
+import com.pawdiary.app.data.AlbumItemType
 import com.pawdiary.app.data.Backup
 import com.pawdiary.app.reminder.Notifications
 import com.pawdiary.app.ui.common.PawCard
@@ -68,9 +69,13 @@ class BackupViewModel(private val app: PawApp) : ViewModel() {
     fun export(target: Uri) = viewModelScope.launch {
         busy = "正在备份…"
         message = try {
-            val (photos, videos) = Backup.export(app, target)
+            val counts = Backup.export(app, target)
             lastBackup = Backup.lastBackupDate(app)
-            val media = if (videos > 0) "$photos 张照片、$videos 段视频" else "$photos 张照片"
+            val media = listOfNotNull(
+                "${counts[AlbumItemType.PHOTO] ?: 0} 张照片",
+                counts[AlbumItemType.LIVE]?.let { "$it 个实况" },
+                counts[AlbumItemType.VIDEO]?.let { "$it 段视频" },
+            ).joinToString("、")
             "备份完成（含 $media）。\n建议把这个文件发到微信「文件传输助手」或存到网盘，换手机时用「从备份恢复」导入。"
         } catch (e: Exception) {
             "备份失败：${e.message ?: "未知错误"}"

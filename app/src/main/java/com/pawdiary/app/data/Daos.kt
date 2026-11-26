@@ -68,18 +68,21 @@ interface DailyDao {
 }
 
 @Dao
-interface MomentDao {
-    @Query("SELECT * FROM moments WHERE dogId = :dogId ORDER BY date DESC, id DESC")
-    fun observe(dogId: Long): Flow<List<Moment>>
+interface AlbumDao {
+    @Query("SELECT * FROM album_items WHERE dogId = :dogId ORDER BY takenAt DESC, id DESC")
+    fun observe(dogId: Long): Flow<List<AlbumItem>>
 
-    @Query("SELECT COUNT(*) FROM moments WHERE dogId = :dogId")
+    @Query("SELECT COUNT(*) FROM album_items WHERE dogId = :dogId")
     fun observeCount(dogId: Long): Flow<Int>
 
-    @Upsert
-    suspend fun upsert(moment: Moment)
+    @Query("SELECT * FROM album_items")
+    suspend fun all(): List<AlbumItem>
+
+    @Insert
+    suspend fun insert(item: AlbumItem)
 
     @Delete
-    suspend fun delete(moment: Moment)
+    suspend fun delete(items: List<AlbumItem>)
 }
 
 @Dao

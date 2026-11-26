@@ -1,226 +1,284 @@
 package com.pawdiary.app.ui.album
 
 import android.net.Uri
-import android.os.Build
-import android.view.ViewGroup
-import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddPhotoAlternate
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MotionPhotosOn
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import androidx.media3.common.MediaItem
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.pawdiary.app.PawApp
-import com.pawdiary.app.data.Moment
-import com.pawdiary.app.data.Mood
-import com.pawdiary.app.ui.common.AddFab
-import com.pawdiary.app.ui.common.ChipSelector
-import com.pawdiary.app.ui.common.DateField
-import com.pawdiary.app.ui.common.EditorDialog
-import com.pawdiary.app.ui.common.EmptyState
-import com.pawdiary.app.ui.common.PawCard
+import com.pawdiary.app.data.AlbumImporter
+import com.pawdiary.app.data.AlbumItem
+import com.pawdiary.app.data.AlbumItemType
+import com.pawdiary.app.data.Dog
+import com.pawdiary.app.ui.common.DogAvatar
 import com.pawdiary.app.ui.common.PawScaffold
 import com.pawdiary.app.ui.common.currentDog
 import com.pawdiary.app.ui.common.currentDogState
 import com.pawdiary.app.ui.common.forDog
 import com.pawdiary.app.ui.common.friendlyDate
-import com.pawdiary.app.ui.common.listPadding
 import com.pawdiary.app.ui.common.pawViewModel
 import com.pawdiary.app.ui.common.toState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.time.LocalDate
+import java.time.YearMonth
 import kotlin.math.roundToInt
 
-/** 每条瞬间最多放几张照片 / 几段视频（合计） */
-private const val MAX_ITEMS = 9
+/** 顶部的分类：全部 / 照片 / 实况 / 视频 */
+enum class AlbumFilter(val label: String, val emoji: String, val types: Set<AlbumItemType>) {
+    ALL("全部", "🐾", AlbumItemType.entries.toSet()),
+    PHOTO("照片", "📷", setOf(AlbumItemType.PHOTO)),
+    LIVE("实况", "✨", setOf(AlbumItemType.LIVE)),
+    VIDEO("视频", "🎬", setOf(AlbumItemType.VIDEO)),
+}
 
-/** 正在压缩第 [current] 段视频（共 [total] 段），当前这段完成了 [progress]（0～1） */
-data class VideoProgress(val current: Int, val total: Int, val progress: Float)
+/** 网格的缩放档位：双指捏合在三档之间切换 */
+enum class GridLevel(val columns: Int, val byMonth: Boolean) {
+    LARGE(3, false),
+    DAY(4, false),
+    MONTH(7, true),
+}
+
+/** 导入进度：第 [current] 个（共 [total] 个）；正在压缩视频时 [videoProgress] 是 0～1 */
+data class ImportProgress(val current: Int, val total: Int, val videoProgress: Float?)
 
 class AlbumViewModel(private val app: PawApp) : ViewModel() {
-    private val dog = app.currentDogState(viewModelScope)
-    val moments = app.currentDog().forDog(emptyList()) { app.db.momentDao().observe(it) }.toState(viewModelScope, emptyList())
+    val dog = app.currentDogState(viewModelScope)
+    val items = app.currentDog().forDog(emptyList()) { app.db.albumDao().observe(it) }.toState(viewModelScope, emptyList())
 
-    var videoProgress by mutableStateOf<VideoProgress?>(null)
+    var importProgress by mutableStateOf<ImportProgress?>(null)
         private set
     var message by mutableStateOf<String?>(null)
-    private var saveJob: Job? = null
+    private var importJob: Job? = null
 
-    fun newMoment(): Moment? = dog.value?.let { Moment(dogId = it.id, date = LocalDate.now()) }
-
-    /** [edited].photos 是保留下来的老照片 / 视频，[newMedia] 是这次新选的 */
-    fun save(initial: Moment, edited: Moment, newMedia: List<Uri>) {
-        saveJob = viewModelScope.launch {
-            val imported = mutableListOf<String>()
-            val videoCount = newMedia.count { app.photos.isVideo(it) }
-            var videoIndex = 0
+    fun import(uris: List<Uri>) {
+        val dogId = dog.value?.id ?: return
+        if (uris.isEmpty()) return
+        importJob = viewModelScope.launch {
+            var done = 0
+            var failed = 0
             try {
-                for (uri in newMedia) {
-                    val name = if (app.photos.isVideo(uri)) {
-                        videoIndex++
-                        videoProgress = VideoProgress(videoIndex, videoCount, 0f)
-                        app.photos.importVideo(uri) { p -> videoProgress = VideoProgress(videoIndex, videoCount, p) }
-                    } else {
-                        app.photos.import(uri)
-                    }
-                    name?.let(imported::add)
+                uris.forEachIndexed { index, uri ->
+                    importProgress = ImportProgress(index + 1, uris.size, null)
+                    val item = AlbumImporter.import(app, dogId, uri) { p -> importProgress = ImportProgress(index + 1, uris.size, p) }
+                    if (item == null) failed++ else done++
                 }
-                app.db.momentDao().upsert(edited.copy(photos = edited.photos + imported))
-                app.photos.delete(initial.photos - edited.photos.toSet())
-                if (imported.size < newMedia.size) message = "有 ${newMedia.size - imported.size} 个文件没能保存，可能已被删除或格式不支持。"
+                if (failed > 0) message = "导入了 $done 个，有 $failed 个没能导入，可能已被删除或格式不支持。"
             } catch (e: CancellationException) {
-                // 用户取消：已经处理好的文件也删掉，这条瞬间不保存
-                withContext(NonCancellable) { app.photos.delete(imported) }
-                message = "已取消，这条瞬间没有保存。"
+                message = "已导入 $done 个，剩下的已取消。"
                 throw e
             } finally {
-                videoProgress = null
+                importProgress = null
             }
         }
     }
 
-    fun cancelSave() {
-        saveJob?.cancel()
+    fun cancelImport() {
+        importJob?.cancel()
     }
 
-    fun delete(moment: Moment) = viewModelScope.launch {
-        app.db.momentDao().delete(moment)
-        app.photos.delete(moment.photos)
-    }
-}
-
-/** 照片 / 视频可能是 App 里已存的（文件名），也可能是刚从相册选的（Uri） */
-@Composable
-private fun photoModel(item: Any): Any {
-    val app = LocalContext.current.applicationContext as PawApp
-    return if (item is String) app.photos.file(item) else item
-}
-
-@Composable
-private fun rememberIsVideo(item: Any): Boolean {
-    val app = LocalContext.current.applicationContext as PawApp
-    return remember(item) {
-        when (item) {
-            is String -> app.photos.isVideo(item)
-            is Uri -> app.photos.isVideo(item)
-            else -> false
-        }
+    fun delete(items: List<AlbumItem>) = viewModelScope.launch {
+        app.db.albumDao().delete(items)
+        app.photos.delete(items.flatMap { listOfNotNull(it.file, it.motionFile) })
     }
 }
 
 @Composable
 fun AlbumScreen() {
     val vm = pawViewModel { AlbumViewModel(it) }
-    val moments by vm.moments.collectAsStateWithLifecycle()
-    var editing by remember { mutableStateOf<Moment?>(null) }
-    var viewing by remember { mutableStateOf<Pair<List<String>, Int>?>(null) }
-    val app = LocalContext.current.applicationContext as PawApp
+    val all by vm.items.collectAsStateWithLifecycle()
+    val dog by vm.dog.collectAsStateWithLifecycle()
+    var filter by rememberSaveable { mutableStateOf(AlbumFilter.ALL) }
+    var level by rememberSaveable { mutableStateOf(GridLevel.DAY) }
+    var selected by remember { mutableStateOf(setOf<Long>()) }
+    var viewingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var confirmDelete by remember { mutableStateOf<List<AlbumItem>?>(null) }
+    val selecting = selected.isNotEmpty()
+
+    val shown = remember(all, filter) { all.filter { it.type in filter.types } }
+    val counts = remember(all) { all.groupingBy { it.type }.eachCount() }
+    val groups = remember(shown, level) {
+        if (level.byMonth) shown.groupBy { YearMonth.from(it.takenAt) }.map { (month, list) -> "m$month" to (monthTitle(month) to list) }
+        else shown.groupBy { it.takenAt.toLocalDate() }.map { (day, list) -> "d$day" to (friendlyDate(day) to list) }
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris -> vm.import(uris) }
+    BackHandler(enabled = selecting) { selected = emptySet() }
 
     PawScaffold(
-        title = "成长相册",
-        floatingActionButton = { AddFab("记录瞬间") { editing = vm.newMoment() } },
-    ) { padding ->
-        if (moments.isEmpty()) {
-            EmptyState("📸", "记录和狗狗的每一个美好瞬间\n可以配上照片、视频和心情", Modifier.padding(padding))
-        } else {
-            LazyColumn(contentPadding = listPadding(padding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item {
-                    val all = moments.flatMap { it.photos }
-                    val videos = all.count(app.photos::isVideo)
-                    Text(
-                        "共 ${moments.size} 个瞬间 · ${all.size - videos} 张照片" + if (videos > 0) " · $videos 段视频" else "",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 4.dp),
-                    )
+        title = if (selecting) "已选 ${selected.size} 项" else "相册",
+        onBack = if (selecting) ({ selected = emptySet() }) else null,
+        actions = {
+            if (selecting) {
+                IconButton(onClick = { selected = if (selected.size == shown.size) emptySet() else shown.map { it.id }.toSet() }) {
+                    Icon(Icons.Filled.SelectAll, contentDescription = "全选")
                 }
-                items(moments, key = { it.id }) { moment ->
-                    MomentCard(
-                        moment,
-                        onClick = { editing = moment },
-                        onPhotoClick = { index -> viewing = moment.photos to index },
+                IconButton(onClick = { confirmDelete = shown.filter { it.id in selected } }) {
+                    Icon(Icons.Filled.Delete, contentDescription = "删除")
+                }
+            }
+        },
+        floatingActionButton = {
+            if (!selecting) {
+                ExtendedFloatingActionButton(
+                    onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+                    icon = { Icon(Icons.Filled.AddAPhoto, contentDescription = null) },
+                    text = { Text("添加") },
+                )
+            }
+        },
+    ) { padding ->
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(level.columns),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = padding.calculateTopPadding() + 4.dp, bottom = 96.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .pinchToZoom(
+                    onZoomIn = { level = GridLevel.entries.getOrElse(level.ordinal - 1) { level } },
+                    onZoomOut = { level = GridLevel.entries.getOrElse(level.ordinal + 1) { level } },
+                ),
+        ) {
+            val fullWidth: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+            item(key = "cover", span = fullWidth) { AlbumCover(dog, counts) }
+            item(key = "filters", span = fullWidth) {
+                FilterBar(filter, counts, all.size, level, onFilter = { filter = it; selected = emptySet() }, onLevel = { level = it })
+            }
+            if (shown.isEmpty()) {
+                item(key = "empty", span = fullWidth) { EmptyAlbum(filter, dog?.name ?: "狗狗") }
+            }
+            groups.forEach { (key, group) ->
+                val (title, list) = group
+                item(key = key, span = fullWidth) { GroupHeader(title, list.size, level.byMonth) }
+                items(list, key = { it.id }) { item ->
+                    Thumbnail(
+                        item = item,
+                        compact = level == GridLevel.MONTH,
+                        selecting = selecting,
+                        isSelected = item.id in selected,
+                        onClick = {
+                            if (selecting) selected = if (item.id in selected) selected - item.id else selected + item.id
+                            else viewingId = item.id
+                        },
+                        onLongClick = { selected = selected + item.id },
+                        modifier = Modifier.animateItem(),
                     )
                 }
             }
         }
     }
 
-    editing?.let { moment ->
-        MomentEditor(
-            initial = moment,
-            onDismiss = { editing = null },
-            onSave = { edited, newMedia -> vm.save(moment, edited, newMedia); editing = null },
-            onDelete = if (moment.id != 0L) ({ vm.delete(moment); editing = null }) else null,
+    viewingId?.let { id ->
+        val index = shown.indexOfFirst { it.id == id }
+        if (index < 0) {
+            // 正在看的那张被删掉了（或者切了分类），关掉大图
+            LaunchedEffect(id) { viewingId = null }
+        } else {
+            AlbumViewer(
+                items = shown,
+                startIndex = index,
+                onDismiss = { viewingId = null },
+                onDelete = { confirmDelete = listOf(it) },
+            )
+        }
+    }
+    confirmDelete?.let { list ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text("删除 ${list.size} 个${if (list.all { it.type == AlbumItemType.VIDEO }) "视频" else "照片 / 视频"}？") },
+            text = { Text("只会从汪汪日记里删除，手机相册里的原文件不受影响。") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.delete(list)
+                        selected = emptySet()
+                        confirmDelete = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text("删除") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("取消") } },
         )
     }
-    viewing?.let { (items, index) -> MediaViewer(items, index, onDismiss = { viewing = null }) }
-    vm.videoProgress?.let { VideoProgressDialog(it, onCancel = vm::cancelSave) }
+    vm.importProgress?.let { ImportProgressDialog(it, onCancel = vm::cancelImport) }
     vm.message?.let { text ->
         AlertDialog(
             onDismissRequest = { vm.message = null },
@@ -230,32 +288,264 @@ fun AlbumScreen() {
     }
 }
 
+private fun monthTitle(month: YearMonth): String = "${month.year}年${month.monthValue}月"
+
+/** 双指捏合：张开放大缩略图，捏拢缩小（切到按月看） */
+private fun Modifier.pinchToZoom(onZoomIn: () -> Unit, onZoomOut: () -> Unit): Modifier = composed {
+    val zoomIn by rememberUpdatedState(onZoomIn)
+    val zoomOut by rememberUpdatedState(onZoomOut)
+    pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var zoom = 1f
+            var fired = false
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.changes.count { it.pressed } >= 2) {
+                    zoom *= event.calculateZoom()
+                    // 两根手指时不让列表滚动
+                    event.changes.forEach { it.consume() }
+                    if (!fired && zoom > 1.2f) { zoomIn(); fired = true }
+                    if (!fired && zoom < 0.83f) { zoomOut(); fired = true }
+                }
+            } while (event.changes.any { it.pressed })
+        }
+    }
+}
+
+/** 顶部的相册封面卡片 */
 @Composable
-private fun VideoProgressDialog(progress: VideoProgress, onCancel: () -> Unit) {
-    // 处理期间不让屏幕自动熄灭
+private fun AlbumCover(dog: Dog?, counts: Map<AlbumItemType, Int>) {
+    val total = counts.values.sum()
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.tertiaryContainer)))
+            .padding(18.dp)
+    ) {
+        // 装饰用的小爪印
+        Text("🐾", fontSize = 44.sp, modifier = Modifier.align(Alignment.TopEnd).rotate(18f).alpha(0.3f))
+        Text("🐾", fontSize = 24.sp, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 56.dp).rotate(-20f).alpha(0.22f))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (dog != null) DogAvatar(dog, 60.dp)
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text(
+                    "${dog?.name ?: "狗狗"} 的相册",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                Text(
+                    if (total == 0) "还空空的，快放点照片进来吧 📸" else "收藏了 $total 个美好瞬间 💛",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterBar(
+    filter: AlbumFilter,
+    counts: Map<AlbumItemType, Int>,
+    total: Int,
+    level: GridLevel,
+    onFilter: (AlbumFilter) -> Unit,
+    onLevel: (GridLevel) -> Unit,
+) {
+    Column(Modifier.padding(bottom = 4.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(AlbumFilter.entries) { f ->
+                val count = if (f == AlbumFilter.ALL) total else f.types.sumOf { counts[it] ?: 0 }
+                FilterChip(
+                    selected = f == filter,
+                    onClick = { onFilter(f) },
+                    label = { Text("${f.emoji} ${f.label} $count") },
+                    shape = RoundedCornerShape(50),
+                )
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "双指捏合可以缩放",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            // 「日 / 月」切换
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(3.dp)
+            ) {
+                listOf("日" to GridLevel.DAY, "月" to GridLevel.MONTH).forEach { (label, target) ->
+                    val on = level.byMonth == target.byMonth
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
+                            .clickable { if (!on) onLevel(target) }
+                            .padding(horizontal = 14.dp, vertical = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupHeader(title: String, count: Int, byMonth: Boolean) {
+    Row(Modifier.padding(top = 14.dp, bottom = 6.dp, start = 2.dp), verticalAlignment = Alignment.Bottom) {
+        Text(
+            title,
+            style = if (byMonth) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            "  $count 个",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun Thumbnail(
+    item: AlbumItem,
+    compact: Boolean,
+    selecting: Boolean,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val app = LocalContext.current.applicationContext as PawApp
+    Box(
+        modifier
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(if (compact) 3.dp else 8.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+    ) {
+        AsyncImage(
+            model = remember(item.file) { app.photos.file(item.file) },
+            contentDescription = item.type.label,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .alpha(if (isSelected) 0.6f else 1f),
+        )
+        when (item.type) {
+            AlbumItemType.VIDEO -> {
+                Row(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(4.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .padding(horizontal = if (compact) 2.dp else 6.dp, vertical = 1.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(if (compact) 10.dp else 14.dp))
+                    if (!compact) item.durationMs?.let { Text(formatDuration(it), color = Color.White, fontSize = 11.sp) }
+                }
+            }
+            AlbumItemType.LIVE -> Icon(
+                Icons.Filled.MotionPhotosOn,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(4.dp)
+                    .size(if (compact) 12.dp else 18.dp),
+            )
+            AlbumItemType.PHOTO -> Unit
+        }
+        if (selecting) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(5.dp)
+                    .size(if (compact) 14.dp else 22.dp)
+                    .clip(CircleShape)
+                    .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.25f))
+                    .border(1.5.dp, Color.White, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (isSelected) Icon(Icons.Filled.Check, contentDescription = "已选", tint = Color.White, modifier = Modifier.size(if (compact) 10.dp else 15.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyAlbum(filter: AlbumFilter, dogName: String) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 48.dp, horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(if (filter == AlbumFilter.ALL) "🐶📸" else filter.emoji, fontSize = 56.sp)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            when (filter) {
+                AlbumFilter.ALL -> "$dogName 的相册还是空的"
+                else -> "还没有${filter.label}"
+            },
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            when (filter) {
+                AlbumFilter.LIVE -> "用手机「动态照片」拍的照片，导入时会自动识别成实况"
+                AlbumFilter.VIDEO -> "视频会自动压缩成 720p 保存，省空间"
+                else -> "点右下角「添加」，把手机里$dogName 的照片、实况和视频放进来\n会按拍摄日期自动整理好"
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun ImportProgressDialog(progress: ImportProgress, onCancel: () -> Unit) {
+    // 导入期间不让屏幕自动熄灭
     val view = LocalView.current
     DisposableEffect(view) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
+    val overall = ((progress.current - 1) + (progress.videoProgress ?: 0f)) / progress.total
     AlertDialog(
         onDismissRequest = {},
-        title = { Text("正在压缩视频") },
+        title = { Text("正在放进相册 🐾") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val which = if (progress.total > 1) "第 ${progress.current} / ${progress.total} 段 · " else ""
-                Text("$which${(progress.progress * 100).roundToInt()}%")
+                Text("第 ${progress.current} / ${progress.total} 个")
                 LinearProgressIndicator(
-                    progress = { progress.progress },
+                    progress = { overall },
                     gapSize = 0.dp,
                     drawStopIndicator = {},
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text(
-                    "视频越长需要的时间越久，处理完之前请不要退出 App。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                progress.videoProgress?.let {
+                    Text(
+                        "正在压缩视频 ${(it * 100).roundToInt()}%，视频越长需要越久，请不要退出 App",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
         confirmButton = {},
@@ -264,254 +554,10 @@ private fun VideoProgressDialog(progress: VideoProgress, onCancel: () -> Unit) {
     )
 }
 
-@Composable
-private fun MomentCard(moment: Moment, onClick: () -> Unit, onPhotoClick: (Int) -> Unit) {
-    PawCard(Modifier.fillMaxWidth(), onClick = onClick) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(friendlyDate(moment.date), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.weight(1f))
-                Text("${moment.mood.emoji} ${moment.mood.label}", style = MaterialTheme.typography.bodyMedium)
-            }
-            if (moment.text.isNotBlank()) Text(moment.text, style = MaterialTheme.typography.bodyLarge)
-            if (moment.photos.isNotEmpty()) PhotoGrid(moment.photos, onPhotoClick)
-        }
-    }
-}
-
-/** 照片或视频封面，视频会在中间叠一个播放标记 */
-@Composable
-private fun MediaImage(item: Any, modifier: Modifier, badgeSize: Dp = 36.dp) {
-    Box(modifier) {
-        AsyncImage(
-            model = photoModel(item),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-        if (rememberIsVideo(item)) {
-            Box(
-                Modifier
-                    .align(Alignment.Center)
-                    .size(badgeSize)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.5f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = "视频", tint = Color.White, modifier = Modifier.size(badgeSize * 0.65f))
-            }
-        }
-    }
-}
-
-/** 1 个显示大图，多个按九宫格排 */
-@Composable
-private fun PhotoGrid(photos: List<String>, onPhotoClick: (Int) -> Unit) {
-    if (photos.size == 1) {
-        MediaImage(
-            photos[0],
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(4f / 3f)
-                .clip(RoundedCornerShape(12.dp))
-                .clickable { onPhotoClick(0) },
-            badgeSize = 52.dp,
-        )
-        return
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        photos.chunked(3).forEachIndexed { row, rowPhotos ->
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (col in 0 until 3) {
-                    val photo = rowPhotos.getOrNull(col)
-                    if (photo == null) {
-                        Spacer(Modifier.weight(1f))
-                    } else {
-                        MediaImage(
-                            photo,
-                            Modifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { onPhotoClick(row * 3 + col) },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** 全屏看照片 / 播放视频，左右滑动切换；点照片关闭 */
-@Composable
-private fun MediaViewer(items: List<String>, startIndex: Int, onDismiss: () -> Unit) {
-    // 铺满整个屏幕（包括状态栏和底部导航条下面）
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        // 让弹窗窗口从屏幕最顶端开始画，盖住状态栏
-        val view = LocalView.current
-        SideEffect {
-            (view.parent as? DialogWindowProvider)?.window?.let { window ->
-                window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
-                if (Build.VERSION.SDK_INT >= 28) {
-                    // 有刘海 / 挖孔的屏幕，也画到刘海两边
-                    window.attributes = window.attributes.apply {
-                        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                    }
-                }
-            }
-        }
-        val app = LocalContext.current.applicationContext as PawApp
-        val pager = rememberPagerState(initialPage = startIndex) { items.size }
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(Color.Black)
-        ) {
-            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-                val item = items[page]
-                if (app.photos.isVideo(item)) {
-                    VideoPage(app.photos.file(item), active = pager.settledPage == page)
-                } else {
-                    AsyncImage(
-                        model = photoModel(item),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clickable(onClick = onDismiss),
-                    )
-                }
-            }
-            // 页码放在顶部，免得挡住视频底部的进度条
-            if (items.size > 1) {
-                Text(
-                    "${pager.currentPage + 1} / ${items.size}",
-                    color = Color.White,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .statusBarsPadding()
-                        .padding(top = 20.dp),
-                )
-            }
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(8.dp),
-            ) {
-                Icon(Icons.Filled.Close, contentDescription = "关闭", tint = Color.White)
-            }
-        }
-    }
-}
-
-/** 一段视频：滑到这一页时自动播放，滑走就暂停，带播放 / 暂停和进度条 */
-@OptIn(UnstableApi::class)
-@Composable
-private fun VideoPage(file: File, active: Boolean) {
-    val context = LocalContext.current
-    val player = remember(file) {
-        ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
-            prepare()
-        }
-    }
-    DisposableEffect(player) { onDispose { player.release() } }
-    LaunchedEffect(active) { player.playWhenReady = active }
-    AndroidView(
-        factory = {
-            PlayerView(it).apply {
-                this.player = player
-                keepScreenOn = true
-                setShowNextButton(false)
-                setShowPreviousButton(false)
-                setShowFastForwardButton(false)
-                setShowRewindButton(false)
-            }
-        },
-        // 这种全屏窗口拿不到系统栏高度，上下留出空间，免得播放控制条被挡住
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(top = 64.dp, bottom = 40.dp),
-    )
-}
-
-@Composable
-private fun MomentEditor(
-    initial: Moment,
-    onDismiss: () -> Unit,
-    onSave: (Moment, List<Uri>) -> Unit,
-    onDelete: (() -> Unit)?,
-) {
-    var date by remember { mutableStateOf(initial.date) }
-    var mood by remember { mutableStateOf(initial.mood) }
-    var text by remember { mutableStateOf(initial.text) }
-    var kept by remember { mutableStateOf(initial.photos) }
-    var added by remember { mutableStateOf(listOf<Uri>()) }
-    val remaining = MAX_ITEMS - kept.size - added.size
-
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_ITEMS)) { uris ->
-        added = (added + uris).distinct().take(MAX_ITEMS - kept.size)
-    }
-
-    EditorDialog(
-        title = if (initial.id == 0L) "记录瞬间" else "编辑瞬间",
-        onDismiss = onDismiss,
-        onDelete = onDelete,
-        saveEnabled = text.isNotBlank() || kept.isNotEmpty() || added.isNotEmpty(),
-        onSave = { onSave(initial.copy(date = date, mood = mood, text = text.trim(), photos = kept), added) },
-    ) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            kept.forEach { name -> Thumbnail(name, onRemove = { kept = kept - name }) }
-            added.forEach { uri -> Thumbnail(uri, onRemove = { added = added - uri }) }
-            if (remaining > 0) {
-                Box(
-                    Modifier
-                        .size(72.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
-                        .clickable { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Filled.AddPhotoAlternate, contentDescription = "添加照片或视频", tint = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-        ChipSelector(Mood.entries, mood, { "${it.emoji} ${it.label}" }, { mood = it })
-        DateField("日期", date, { it?.let { d -> date = d } })
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            label = { Text("今天发生了什么？") },
-            minLines = 3,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun Thumbnail(item: Any, onRemove: () -> Unit) {
-    Box(Modifier.size(72.dp)) {
-        MediaImage(
-            item,
-            Modifier
-                .fillMaxSize()
-                .clip(RoundedCornerShape(8.dp)),
-            badgeSize = 26.dp,
-        )
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .padding(3.dp)
-                .size(20.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.55f))
-                .clickable(onClick = onRemove),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Filled.Close, contentDescription = "移除", tint = Color.White, modifier = Modifier.size(14.dp))
-        }
-    }
+fun formatDuration(ms: Long): String {
+    val total = (ms / 1000.0).roundToInt()
+    val h = total / 3600
+    val m = total % 3600 / 60
+    val s = total % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }

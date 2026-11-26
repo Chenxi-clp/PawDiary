@@ -24,5 +24,6 @@ class PawApp : Application(), ImageLoaderFactory {
     override fun newImageLoader(): ImageLoader =
         ImageLoader.Builder(this)
             .components { add(VideoFrameDecoder.Factory()) }
+            .crossfade(true)
             .build()
 }

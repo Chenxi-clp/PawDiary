@@ -96,29 +96,32 @@ data class DailyLog(
     val note: String = "",
 )
 
-// ---------------- 成长相册 ----------------
+// ---------------- 相册 ----------------
 
-enum class Mood(val label: String, val emoji: String) {
-    HAPPY("开心", "😄"),
-    CALM("乖巧", "😌"),
-    NAUGHTY("调皮", "😜"),
-    SLEEPY("困困", "😴"),
-    SICK("不舒服", "🤒"),
+enum class AlbumItemType(val label: String) {
+    PHOTO("照片"),
+    /** 实况（动态）照片：一张静态图 + 一段几秒的小视频 */
+    LIVE("实况"),
+    VIDEO("视频"),
 }
 
 @Entity(
-    tableName = "moments",
+    tableName = "album_items",
     foreignKeys = [ForeignKey(entity = Dog::class, parentColumns = ["id"], childColumns = ["dogId"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index("dogId")],
+    indices = [Index("dogId"), Index("takenAt")],
 )
-data class Moment(
+data class AlbumItem(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val dogId: Long,
-    val date: LocalDate,
-    val mood: Mood = Mood.HAPPY,
-    val text: String = "",
-    /** 照片文件名列表，最多 9 张 */
-    val photos: List<String> = emptyList(),
+    val type: AlbumItemType,
+    /** 照片 / 视频的文件名；实况照片是其中的静态图 */
+    val file: String,
+    /** 实况照片里拆出来的那段小视频 */
+    val motionFile: String? = null,
+    /** 拍摄时间（读照片 / 视频里记录的时间，读不到才用导入时间） */
+    val takenAt: LocalDateTime,
+    /** 视频时长，实况照片是小视频的时长 */
+    val durationMs: Long? = null,
 )
 
 // ---------------- 花费记账 ----------------

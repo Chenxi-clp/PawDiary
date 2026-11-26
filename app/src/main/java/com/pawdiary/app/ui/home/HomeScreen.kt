@@ -80,7 +80,7 @@ class HomeViewModel(private val app: PawApp) : ViewModel() {
     val reminders = dog.forDog(emptyList()) { db.reminderDao().observePending(it) }.toState(viewModelScope, emptyList())
     val latestWeight = dog.forDog(null) { db.weightDao().observeLatest(it) }.toState(viewModelScope, null)
     val monthExpense = dog.forDog(0.0) { db.expenseDao().observeSum(it, monthStart, monthStart.plusMonths(1)) }.toState(viewModelScope, 0.0)
-    val momentCount = dog.forDog(0) { db.momentDao().observeCount(it) }.toState(viewModelScope, 0)
+    val albumCount = dog.forDog(0) { db.albumDao().observeCount(it) }.toState(viewModelScope, 0)
 
     fun saveLog(log: DailyLog) = viewModelScope.launch { db.dailyDao().upsert(log) }
     fun deleteLog(log: DailyLog) = viewModelScope.launch { db.dailyDao().delete(log) }
@@ -94,7 +94,7 @@ fun HomeScreen(dog: Dog, onEditProfile: () -> Unit, onOpenReminders: () -> Unit,
     val reminders by vm.reminders.collectAsStateWithLifecycle()
     val latestWeight by vm.latestWeight.collectAsStateWithLifecycle()
     val monthExpense by vm.monthExpense.collectAsStateWithLifecycle()
-    val momentCount by vm.momentCount.collectAsStateWithLifecycle()
+    val albumCount by vm.albumCount.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<DailyLog?>(null) }
 
     val today = LocalDate.now()
@@ -117,7 +117,7 @@ fun HomeScreen(dog: Dog, onEditProfile: () -> Unit, onOpenReminders: () -> Unit,
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatCard("最新体重", latestWeight?.let { "${formatNumber(it.weightKg)} kg" } ?: "—", Modifier.weight(1f))
                     StatCard("本月花费", formatMoney(monthExpense), Modifier.weight(1f))
-                    StatCard("记录瞬间", "$momentCount 个", Modifier.weight(1f))
+                    StatCard("相册", "$albumCount 个", Modifier.weight(1f))
                 }
             }
             item {

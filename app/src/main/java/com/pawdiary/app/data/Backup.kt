@@ -15,7 +15,7 @@ import java.util.zip.ZipOutputStream
 
 /**
  * 备份与恢复：把数据库和全部照片打包成一个 zip 文件。
- * 包里的文件：backup.properties（版本信息）、pawdiary.db、photos/xxx.jpg（视频也在 photos/ 里）
+ * 包里的文件：backup.properties（版本信息）、pawdiary.db、photos/xxx（照片、视频、实况小视频都在这里）
  */
 object Backup {
     private const val MANIFEST = "backup.properties"
@@ -30,8 +30,8 @@ object Backup {
     fun lastBackupDate(context: Context): LocalDate? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_LAST, null)?.let(LocalDate::parse)
 
-    /** 导出到用户选的位置，返回打包的（照片数, 视频数） */
-    suspend fun export(app: PawApp, target: Uri): Pair<Int, Int> = withContext(Dispatchers.IO) {
+    /** 导出到用户选的位置，返回打包了多少张照片、多少个实况、多少段视频 */
+    suspend fun export(app: PawApp, target: Uri): Map<AlbumItemType, Int> = withContext(Dispatchers.IO) {
         // 先把还在日志里的改动写回数据库主文件，保证复制出来的是完整的
         app.db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").use { it.moveToFirst() }
         val photos = app.photos.dir.listFiles().orEmpty().filter { it.isFile }
@@ -45,8 +45,7 @@ object Backup {
             photos.forEach { zip.putFile(PHOTOS + it.name, it) }
         }
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_LAST, LocalDate.now().toString()).apply()
-        val videos = photos.count { app.photos.isVideo(it.name) }
-        (photos.size - videos) to videos
+        app.db.albumDao().all().groupingBy { it.type }.eachCount()
     }
 
     /**

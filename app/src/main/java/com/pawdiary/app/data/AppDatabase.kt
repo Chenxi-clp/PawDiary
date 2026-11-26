@@ -1,12 +1,15 @@
 package com.pawdiary.app.data
 
 import android.content.Context
+import android.webkit.MimeTypeMap
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.room.withTransaction
+import androidx.sqlite.db.SupportSQLiteDatabase
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -14,10 +17,10 @@ import java.time.ZoneOffset
 const val DB_NAME = "pawdiary.db"
 
 // 改了表结构就要加 1，并写对应的数据迁移
-const val DB_VERSION = 1
+const val DB_VERSION = 2
 
 @Database(
-    entities = [Dog::class, HealthRecord::class, WeightRecord::class, DailyLog::class, Moment::class, Expense::class, Reminder::class],
+    entities = [Dog::class, HealthRecord::class, WeightRecord::class, DailyLog::class, AlbumItem::class, Expense::class, Reminder::class],
     version = DB_VERSION,
     exportSchema = true,
 )
@@ -27,18 +30,47 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun healthDao(): HealthDao
     abstract fun weightDao(): WeightDao
     abstract fun dailyDao(): DailyDao
-    abstract fun momentDao(): MomentDao
+    abstract fun albumDao(): AlbumDao
     abstract fun expenseDao(): ExpenseDao
     abstract fun reminderDao(): ReminderDao
 
     companion object {
         // 注意：以后改表结构时要写数据迁移（Migration），千万不要用 fallbackToDestructiveMigration，那样会清空用户数据
         fun create(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, DB_NAME).build()
+            Room.databaseBuilder(context, AppDatabase::class.java, DB_NAME)
+                .addMigrations(MIGRATION_1_2)
+                .build()
     }
 }
 
-/** 数据库只认数字和文字，这里负责把日期、列表转换成能存的格式 */
+/**
+ * 1 → 2：相册从「瞬间」（照片 + 心情 + 文字）改成手机相册那样，每张照片 / 每段视频一条记录。
+ * 旧瞬间里的照片和视频都搬过来（拍摄时间按那条瞬间的日期），心情和文字不再保留。
+ */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `album_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dogId` INTEGER NOT NULL, `type` TEXT NOT NULL, `file` TEXT NOT NULL, `motionFile` TEXT, `takenAt` INTEGER NOT NULL, `durationMs` INTEGER, FOREIGN KEY(`dogId`) REFERENCES `dogs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_album_items_dogId` ON `album_items` (`dogId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_album_items_takenAt` ON `album_items` (`takenAt`)")
+        db.query("SELECT dogId, date, photos FROM moments").use { c ->
+            while (c.moveToNext()) {
+                val dogId = c.getLong(0)
+                val takenAt = LocalDate.ofEpochDay(c.getLong(1)).atTime(12, 0).toEpochSecond(ZoneOffset.UTC)
+                c.getString(2).split("|").filter { it.isNotBlank() }.forEach { name ->
+                    val ext = name.substringAfterLast('.', "").lowercase()
+                    val isVideo = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)?.startsWith("video/") == true
+                    db.execSQL(
+                        "INSERT INTO album_items (dogId, type, file, motionFile, takenAt, durationMs) VALUES (?, ?, ?, NULL, ?, NULL)",
+                        arrayOf<Any>(dogId, if (isVideo) AlbumItemType.VIDEO.name else AlbumItemType.PHOTO.name, name, takenAt),
+                    )
+                }
+            }
+        }
+        db.execSQL("DROP TABLE moments")
+    }
+}
+
+/** 数据库只认数字和文字，这里负责把日期转换成能存的格式 */
 class Converters {
     @TypeConverter
     fun dateToLong(date: LocalDate): Long = date.toEpochDay()
@@ -52,12 +84,6 @@ class Converters {
 
     @TypeConverter
     fun longToDateTime(value: Long): LocalDateTime = LocalDateTime.ofEpochSecond(value, 0, ZoneOffset.UTC)
-
-    @TypeConverter
-    fun listToString(list: List<String>): String = list.joinToString("|")
-
-    @TypeConverter
-    fun stringToList(value: String): List<String> = if (value.isEmpty()) emptyList() else value.split("|")
 }
 
 // ---------------- 需要同时改好几张表的操作 ----------------

@@ -18,8 +18,8 @@ android {
         applicationId = "com.pawdiary.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     signingConfigs {
@@ -83,6 +83,8 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.coil.compose)
     implementation(libs.coil.video)
+    // 读照片里记录的拍摄时间
+    implementation(libs.androidx.exifinterface)
     // 视频：压缩（transformer + effect）和播放（exoplayer + ui）
     implementation(libs.media3.transformer)
     implementation(libs.media3.effect)
