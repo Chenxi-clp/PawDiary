@@ -48,6 +48,8 @@ enum class HealthType(val label: String, val emoji: String, val suggestions: Lis
     CHECKUP("体检", "🩺", listOf("年度体检", "血常规", "生化检查")),
     ILLNESS("看病", "🏥", listOf("肠胃炎", "皮肤病", "耳螨", "感冒")),
     OTHER("其他", "📋", listOf("洗牙", "植入芯片", "拆线")),
+    /** 名称写吃了什么，和「能不能吃」里的食物对上后会在那边标出「吃过」 */
+    ATE_BAD("误食", "🚨", listOf("巧克力", "葡萄", "洋葱", "大蒜", "木糖醇", "夏威夷果", "熟骨头", "人吃的药")),
 }
 
 @Entity(
@@ -241,6 +243,48 @@ const val SETTING_MONTHLY_BUDGET = "monthly_budget"
 data class Setting(
     @PrimaryKey val name: String,
     val value: String,
+)
+
+// ---------------- 能不能吃（忌口） ----------------
+
+enum class FoodLevel(val label: String, val emoji: String) {
+    NO("不能吃", "❌"),
+    CAUTION("少量 / 有条件", "⚠️"),
+    OK("可以吃", "✅"),
+}
+
+enum class FoodCategory(val label: String, val emoji: String) {
+    FRUIT("水果", "🍎"),
+    VEGETABLE("蔬菜", "🥦"),
+    MEAT("肉蛋海鲜", "🍗"),
+    DAIRY("奶制品", "🥛"),
+    STAPLE("主食", "🍚"),
+    NUT("坚果", "🥜"),
+    SNACK("零食饮料", "🍫"),
+    SEASONING("调味品", "🧂"),
+    OTHER("其他", "📦"),
+}
+
+/**
+ * 一种食物能不能给狗吃。自带的资料 id 是英文（如 chocolate），自己加的是 "u" + 建立时间。
+ * 自带的也可以改；[mine] 表示「我家狗不能吃」（比如过敏），会显示在首页名片上。
+ */
+@Entity(tableName = "foods")
+data class Food(
+    @PrimaryKey val id: String,
+    val name: String,
+    /** 搜索用的别名，空格隔开 */
+    val aliases: String = "",
+    val category: FoodCategory,
+    val level: FoodLevel,
+    /** 对狗狗的影响 */
+    val reason: String,
+    /** 怎么给 / 要注意什么 */
+    val tip: String = "",
+    val source: String = "",
+    val custom: Boolean = false,
+    val mine: Boolean = false,
+    val myNote: String = "",
 )
 
 // ---------------- 待办提醒 ----------------

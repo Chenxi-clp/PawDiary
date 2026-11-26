@@ -177,6 +177,18 @@ interface SettingDao {
 }
 
 @Dao
+interface FoodDao {
+    @Query("SELECT * FROM foods ORDER BY name ASC")
+    fun observe(): Flow<List<Food>>
+
+    @Upsert
+    suspend fun upsert(food: Food)
+
+    @Delete
+    suspend fun delete(food: Food)
+}
+
+@Dao
 interface ReminderDao {
     @Query("SELECT * FROM reminders WHERE dogId = :dogId ORDER BY done ASC, dueDate ASC, id ASC")
     fun observe(dogId: Long): Flow<List<Reminder>>

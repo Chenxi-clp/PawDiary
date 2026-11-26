@@ -59,6 +59,7 @@ import com.pawdiary.app.ui.daily.DailyScreen
 import com.pawdiary.app.ui.daily.GoalsScreen
 import com.pawdiary.app.ui.expense.CategoriesScreen
 import com.pawdiary.app.ui.expense.ExpenseScreen
+import com.pawdiary.app.ui.food.FoodScreen
 import com.pawdiary.app.ui.health.HealthScreen
 import com.pawdiary.app.ui.health.VetSummaryScreen
 import com.pawdiary.app.ui.home.HomeScreen
@@ -139,13 +140,19 @@ fun PawNavHost(dog: Dog) {
                     onOpenGoals = { nav.navigate("goals") },
                     onOpenHealth = { nav.openTab(Tab.HEALTH.route) },
                     onOpenAlbum = { nav.openTab(Tab.ALBUM.route) },
+                    onOpenFoodSearch = { nav.navigate("foods-search") },
+                    onOpenFoods = { nav.navigate("foods") },
                 )
             }
             composable(Tab.DAILY.route) {
                 DailyScreen(onOpenGoals = { nav.navigate("goals") }, onOpenMilestones = { nav.navigate("milestones") })
             }
             composable(Tab.ALBUM.route) { AlbumScreen(onOpenCompare = { nav.navigate("compare") }) }
-            composable(Tab.HEALTH.route) { HealthScreen(onOpenVetSummary = { nav.navigate("vet-summary") }) }
+            composable(Tab.HEALTH.route) {
+                HealthScreen(onOpenVetSummary = { nav.navigate("vet-summary") }, onOpenFoods = { nav.navigate("foods") })
+            }
+            composable("foods") { FoodScreen(onBack = { nav.popBackStack() }) }
+            composable("foods-search") { FoodScreen(onBack = { nav.popBackStack() }, autoFocus = true) }
             composable("expense") {
                 ExpenseScreen(onBack = { nav.popBackStack() }, onOpenCategories = { nav.navigate("expense-categories") })
             }

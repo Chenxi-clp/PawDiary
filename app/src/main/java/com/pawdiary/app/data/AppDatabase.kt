@@ -17,12 +17,12 @@ import java.time.ZoneOffset
 const val DB_NAME = "pawdiary.db"
 
 // 改了表结构就要加 1，并写对应的数据迁移
-const val DB_VERSION = 5
+const val DB_VERSION = 6
 
 @Database(
     entities = [
         Dog::class, HealthRecord::class, WeightRecord::class, DailyLog::class, AlbumItem::class, Expense::class, Reminder::class,
-        DailyGoal::class, Milestone::class, BodySize::class, ExpenseCategory::class, Setting::class,
+        DailyGoal::class, Milestone::class, BodySize::class, ExpenseCategory::class, Setting::class, Food::class,
     ],
     version = DB_VERSION,
     exportSchema = true,
@@ -41,15 +41,19 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun bodySizeDao(): BodySizeDao
     abstract fun categoryDao(): CategoryDao
     abstract fun settingDao(): SettingDao
+    abstract fun foodDao(): FoodDao
 
     companion object {
         // 注意：以后改表结构时要写数据迁移（Migration），千万不要用 fallbackToDestructiveMigration，那样会清空用户数据
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, DB_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 // 全新安装时直接建最新的表，自带的花费分类要在这里写进去（老用户由 4 → 5 的迁移写入）
                 .addCallback(object : Callback() {
-                    override fun onCreate(db: SupportSQLiteDatabase) = seedCategories(db)
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        seedCategories(db)
+                        seedFoods(db)
+                    }
                 })
                 .build()
     }
@@ -108,6 +112,14 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         db.execSQL("CREATE TABLE IF NOT EXISTS `expense_categories` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `emoji` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, PRIMARY KEY(`id`))")
         db.execSQL("CREATE TABLE IF NOT EXISTS `settings` (`name` TEXT NOT NULL, `value` TEXT NOT NULL, PRIMARY KEY(`name`))")
         seedCategories(db)
+    }
+}
+
+/** 5 → 6：加「能不能吃」的食物表，写入自带的资料 */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(FOODS_CREATE_SQL)
+        seedFoods(db)
     }
 }
 

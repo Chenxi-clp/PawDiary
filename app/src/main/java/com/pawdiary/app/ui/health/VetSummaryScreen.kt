@@ -30,6 +30,7 @@ import com.pawdiary.app.data.BodySize
 import com.pawdiary.app.data.DailyLog
 import com.pawdiary.app.data.DailyType
 import com.pawdiary.app.data.Dog
+import com.pawdiary.app.data.Food
 import com.pawdiary.app.data.Gender
 import com.pawdiary.app.data.HealthRecord
 import com.pawdiary.app.data.HealthType
@@ -75,9 +76,10 @@ class VetSummaryViewModel(app: PawApp) : ViewModel() {
             db.weightDao().observe(dog.id),
             db.bodySizeDao().observe(dog.id),
             db.dailyDao().observe(dog.id),
-        ) { health, weights, sizes, logs ->
+            db.foodDao().observe(),
+        ) { health, weights, sizes, logs, foods ->
             val today = LocalDate.now()
-            VetSummary(dog, today, buildVetSummary(dog, health, weights, sizes, logs, today))
+            VetSummary(dog, today, buildVetSummary(dog, health, weights, sizes, logs, foods, today))
         }
     }.toState(viewModelScope, null)
 }
@@ -92,6 +94,7 @@ fun buildVetSummary(
     weights: List<WeightRecord>,
     sizes: List<BodySize>,
     logs: List<DailyLog>,
+    foods: List<Food>,
     today: LocalDate,
 ): List<SummarySection> = buildList {
     fun md(date: LocalDate) = "${date.monthValue}-${date.dayOfMonth}"
@@ -138,13 +141,16 @@ fun buildVetSummary(
 
     val halfYear = today.minusMonths(6)
     val visits = health
-        .filter { it.type in setOf(HealthType.ILLNESS, HealthType.CHECKUP, HealthType.OTHER) && !it.date.isBefore(halfYear) }
+        .filter { it.type in setOf(HealthType.ILLNESS, HealthType.CHECKUP, HealthType.ATE_BAD, HealthType.OTHER) && !it.date.isBefore(halfYear) }
         .take(8)
         .map { r ->
             listOfNotNull("${formatDate(r.date)} ${r.type.label}：${r.title}", r.hospital.takeIf { it.isNotBlank() }, r.note.takeIf { it.isNotBlank() })
                 .joinToString(" · ")
         }
-    add(SummarySection("🏥", "近半年看病 / 体检", visits.ifEmpty { listOf("没有记录") }))
+    add(SummarySection("🏥", "近半年看病 / 体检 / 误食", visits.ifEmpty { listOf("没有记录") }))
+
+    val avoid = foods.filter { it.mine }.map { f -> f.name + if (f.myNote.isNotBlank()) "（${f.myNote}）" else "" }
+    if (avoid.isNotEmpty()) add(SummarySection("⭐", "忌口 / 过敏", avoid))
 
     val meds = logs.filter { it.type == DailyType.MEDICINE && !it.time.toLocalDate().isBefore(today.minusDays(29)) }
     if (meds.isNotEmpty()) {

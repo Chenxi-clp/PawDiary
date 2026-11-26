@@ -99,6 +99,7 @@ val HealthType.pastel: Pastel
         HealthType.CHECKUP -> Pastel.LAVENDER
         HealthType.ILLNESS -> Pastel.PINK
         HealthType.OTHER -> Pastel.PEACH
+        HealthType.ATE_BAD -> Pastel.PINK
     }
 
 class HealthViewModel(private val app: PawApp) : ViewModel() {
@@ -137,7 +138,7 @@ class HealthViewModel(private val app: PawApp) : ViewModel() {
 }
 
 @Composable
-fun HealthScreen(onOpenVetSummary: () -> Unit) {
+fun HealthScreen(onOpenVetSummary: () -> Unit, onOpenFoods: () -> Unit) {
     val vm = pawViewModel { HealthViewModel(it) }
     val dog by vm.dog.collectAsStateWithLifecycle()
     val records by vm.records.collectAsStateWithLifecycle()
@@ -153,7 +154,10 @@ fun HealthScreen(onOpenVetSummary: () -> Unit) {
     PawScaffold(
         title = "健康",
         subtitle = dog?.let { d -> listOfNotNull(d.name, d.birthday?.let { ageText(it) }).joinToString(" · ") },
-        actions = { HeaderAction("📋", "就医摘要", onOpenVetSummary) },
+        actions = {
+            HeaderAction("🍽️", "忌口", onOpenFoods)
+            HeaderAction("📋", "就医摘要", onOpenVetSummary)
+        },
         floatingActionButton = {
             when (view) {
                 HealthView.RECORDS -> AddFab("添加记录") { editingRecord = vm.newRecord() }

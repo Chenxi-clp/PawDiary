@@ -44,6 +44,8 @@ import com.pawdiary.app.data.DailyLog
 import com.pawdiary.app.data.DailyType
 import com.pawdiary.app.data.Dog
 import com.pawdiary.app.data.GoalStatus
+import com.pawdiary.app.data.eatenFoods
+import com.pawdiary.app.ui.food.FoodSearchEntry
 import com.pawdiary.app.data.SETTING_MONTHLY_BUDGET
 import com.pawdiary.app.data.NeuterStatus
 import com.pawdiary.app.data.Reminder
@@ -89,6 +91,14 @@ class HomeViewModel(private val app: PawApp) : ViewModel() {
     val reminders = dog.forDog(emptyList()) { db.reminderDao().observePending(it) }.toState(viewModelScope, emptyList())
     val latestWeight = dog.forDog(null) { db.weightDao().observeLatest(it) }.toState(viewModelScope, null)
     val monthExpense = dog.forDog(0.0) { db.expenseDao().observeSum(it, monthStart, monthStart.plusMonths(1)) }.toState(viewModelScope, 0.0)
+    /** 首页名片上的「注意」：我家不能吃的 + 误食过的 */
+    val attention = dog.forDog(emptyList()) { id ->
+        combine(db.foodDao().observe(), db.healthDao().observe(id)) { foods, health ->
+            val eaten = eatenFoods(foods, health)
+            foods.filter { it.mine }.map { f -> f.name + if (f.myNote.isNotBlank()) "（${f.myNote}）" else "" } +
+                eaten.keys.filter { !it.mine }.map { "吃过${it.name}" }
+        }
+    }.toState(viewModelScope, emptyList())
     val budget = db.settingDao().observe(SETTING_MONTHLY_BUDGET).map { it?.toDoubleOrNull() }.toState(viewModelScope, null)
     val albumCount = dog.forDog(0) { db.albumDao().observeCount(it) }.toState(viewModelScope, 0)
 
@@ -115,6 +125,8 @@ fun HomeScreen(
     onOpenGoals: () -> Unit,
     onOpenHealth: () -> Unit,
     onOpenAlbum: () -> Unit,
+    onOpenFoodSearch: () -> Unit,
+    onOpenFoods: () -> Unit,
 ) {
     val vm = pawViewModel { HomeViewModel(it) }
     val todayLogs by vm.todayLogs.collectAsStateWithLifecycle()
@@ -122,6 +134,7 @@ fun HomeScreen(
     val latestWeight by vm.latestWeight.collectAsStateWithLifecycle()
     val monthExpense by vm.monthExpense.collectAsStateWithLifecycle()
     val budget by vm.budget.collectAsStateWithLifecycle()
+    val attention by vm.attention.collectAsStateWithLifecycle()
     val albumCount by vm.albumCount.collectAsStateWithLifecycle()
     val goalStatuses by vm.goalStatuses.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<DailyLog?>(null) }
@@ -142,7 +155,8 @@ fun HomeScreen(
         },
     ) { padding ->
         LazyColumn(contentPadding = listPadding(padding, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            item { DogCard(dog, onEditProfile) }
+            item { DogCard(dog, attention, onEditProfile, onOpenFoods) }
+            item { FoodSearchEntry(onOpenFoodSearch) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatCard("最新体重", latestWeight?.let { "${formatNumber(it.weightKg)} kg" } ?: "—", Modifier.weight(1f), onOpenHealth)
@@ -189,7 +203,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun DogCard(dog: Dog, onEdit: () -> Unit) {
+private fun DogCard(dog: Dog, attention: List<String>, onEdit: () -> Unit, onOpenFoods: () -> Unit) {
     val today = LocalDate.now()
     PawCard(Modifier.fillMaxWidth(), onClick = onEdit) {
         Column(Modifier.padding(16.dp)) {
@@ -234,6 +248,20 @@ private fun DogCard(dog: Dog, onEdit: () -> Unit) {
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+            if (attention.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "⚠️ 注意：" + attention.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.errorContainer)
+                        .clickable(onClick = onOpenFoods)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
