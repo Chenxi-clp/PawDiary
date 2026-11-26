@@ -126,13 +126,7 @@ fun MilestonesScreen(onBack: () -> Unit) {
             if (waiting.isNotEmpty()) {
                 item {
                     Column(Modifier.padding(top = 20.dp)) {
-                        SectionTitle("等待解锁 🔒", Modifier.padding(start = 4.dp))
-                        Text(
-                            "点一下就能记下来",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
-                        )
+                        SectionTitle("等待解锁 🔒", Modifier.padding(start = 4.dp, bottom = 8.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             waiting.forEach { (emoji, title) ->
                                 SuggestionChip(

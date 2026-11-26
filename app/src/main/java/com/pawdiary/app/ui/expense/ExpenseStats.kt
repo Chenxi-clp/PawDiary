@@ -109,7 +109,7 @@ fun spendInsights(
     today: LocalDate,
 ): List<String> {
     if (current.items.isEmpty()) {
-        return listOf(if (previous.total > 0) "${names.first}还没有花费，${names.second}花了 ${formatMoney(previous.total)}" else "${names.first}还没有花费记录")
+        return listOf(if (previous.total > 0) "${names.first}还没有花费，${names.second}花了 ${formatMoney(previous.total)}" else "${names.first}未记录")
     }
     val (now, before) = names
     val lines = mutableListOf<String>()
@@ -134,7 +134,7 @@ fun spendInsights(
                 (main?.takeIf { it.second < 0 }?.let { "，主要省在 ${book.of(it.first).name}（-${formatMoney(-it.second)}）" } ?: "") + " 👍"
         }
     } else {
-        lines += "${before}没有花费记录，没法对比"
+        lines += "${before}未记录"
     }
 
     current.items.maxByOrNull { it.amount }?.let { e ->

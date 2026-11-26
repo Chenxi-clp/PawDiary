@@ -86,7 +86,7 @@ fun WeekView(
         val total = byDay.values.sumOf { it.size }
         PeriodHeader(
             title = "${monthDay(monday, today)} – ${monday.plusDays(6).let { if (it.month == monday.month) "${it.dayOfMonth}日" else monthDay(it, today) }}",
-            subtitle = if (total == 0) "这周还没有记录" else "这周记了 $total 条",
+            subtitle = if (total == 0) null else "这周记了 $total 条",
             onPrev = { onSelect(selected.minusWeeks(1)) },
             onNext = { onSelect(selected.plusWeeks(1)) },
             todayLabel = if (today !in days) "回到本周" else null,
@@ -155,7 +155,7 @@ private fun TypeDots(logs: List<DailyLog>) {
     }
 }
 
-/** 时间轴里的一天 */
+/** 时间轴里的一天：今天最显眼（深色药丸），过去正常，未来变淡；不写多余的字 */
 @Composable
 private fun DaySection(
     day: LocalDate,
@@ -165,31 +165,50 @@ private fun DaySection(
     onEdit: (DailyLog) -> Unit,
     onAdd: (LocalDate) -> Unit,
 ) {
+    val isToday = day == today
     val future = day.isAfter(today)
-    Column(Modifier.padding(top = 10.dp)) {
-        Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "${monthDay(day, today)} ${weekdayName(day)}" + if (day == today) " · 今天" else "",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = if (day == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            )
-            if (logs.isNotEmpty()) {
-                Text("  ${logs.size} 条", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(
+        Modifier
+            .padding(top = 10.dp)
+            .alpha(if (future) 0.35f else 1f)
+    ) {
+        Row(Modifier.padding(start = 2.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        when {
+                            isToday -> MaterialTheme.colorScheme.primary
+                            highlight -> MaterialTheme.colorScheme.primaryContainer
+                            else -> Color.Transparent
+                        }
+                    )
+                    .padding(horizontal = if (isToday || highlight) 12.dp else 2.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "${monthDay(day, today)} ${weekdayName(day)}" + if (isToday) " · 今天" else "",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = when {
+                        isToday -> MaterialTheme.colorScheme.onPrimary
+                        logs.isEmpty() -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.onSurface
+                    },
+                )
+                if (logs.isNotEmpty()) {
+                    Text(
+                        "  ${logs.size} 条",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isToday) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             Spacer(Modifier.weight(1f))
             if (!future) TextButton(onClick = { onAdd(day) }) { Text("＋ 补记") }
         }
-        if (logs.isEmpty()) {
-            Text(
-                if (future) "还没到这一天" else "这天没有记录",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
-            )
-        } else {
-            // 选中的那天，卡片下面的台阶变成粉色
-            PawCard(Modifier.fillMaxWidth(), ledgeColor = if (highlight) Pastel.PINK.strong else PawTheme.extras.ledge) {
+        if (logs.isNotEmpty()) {
+            PawCard(Modifier.fillMaxWidth(), ledgeColor = if (isToday) Pastel.PINK.strong else PawTheme.extras.ledge) {
                 DayTimeline(logs, onEdit)
             }
         }
@@ -289,7 +308,7 @@ fun MonthView(
             val total = byDay.values.sumOf { it.size }
             PeriodHeader(
                 title = "${month.year}年${month.monthValue}月",
-                subtitle = if (total == 0) "这个月还没有记录" else "${byDay.size} 天有记录，共 $total 条",
+                subtitle = if (total == 0) null else "${byDay.size} 天有记录，共 $total 条",
                 onPrev = { changeMonth(-1) },
                 onNext = { changeMonth(1) },
                 todayLabel = if (month != YearMonth.from(today)) "回到本月" else null,
@@ -316,16 +335,7 @@ fun MonthView(
             }
         }
         item(key = "day-logs") {
-            if (dayLogs.isEmpty()) {
-                Text(
-                    if (selected.isAfter(today)) "还没到这一天" else "这天没有记录，点上面「补记」可以补上",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            } else {
-                PawCard(Modifier.fillMaxWidth()) { DayTimeline(dayLogs, onEdit) }
-            }
+            if (dayLogs.isNotEmpty()) PawCard(Modifier.fillMaxWidth()) { DayTimeline(dayLogs, onEdit) }
         }
     }
 }

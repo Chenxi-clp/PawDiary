@@ -142,6 +142,7 @@ fun PawNavHost(dog: Dog) {
                     onOpenAlbum = { nav.openTab(Tab.ALBUM.route) },
                     onOpenFoodSearch = { nav.navigate("foods-search") },
                     onOpenFoods = { nav.navigate("foods") },
+                    onOpenDaily = { nav.openTab(Tab.DAILY.route) },
                 )
             }
             composable(Tab.DAILY.route) {

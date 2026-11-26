@@ -219,14 +219,6 @@ fun VetSummaryScreen(onBack: () -> Unit) {
         val s = summary ?: return@PawScaffold
         LazyColumn(contentPadding = listPadding(padding, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                Text(
-                    "看病时打开给医生看，或点右上角「分享」发到微信。内容根据你记的健康、体重、日常记录自动整理，记得越全越有用。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-            }
-            item {
                 PawCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp)) {
                         Text("${s.dog.name} 的就医摘要", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)

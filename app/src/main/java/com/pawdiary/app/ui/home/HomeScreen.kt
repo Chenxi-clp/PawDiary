@@ -40,6 +40,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.pawdiary.app.PawApp
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.OutlinedTextField
+import com.pawdiary.app.ui.theme.ledge
+import com.pawdiary.app.ui.theme.container
+import com.pawdiary.app.ui.theme.Pastel
+import com.pawdiary.app.ui.common.EditorDialog
+import com.pawdiary.app.data.Setting
 import com.pawdiary.app.data.DailyLog
 import com.pawdiary.app.data.DailyType
 import com.pawdiary.app.data.Dog
@@ -99,6 +107,22 @@ class HomeViewModel(private val app: PawApp) : ViewModel() {
                 eaten.keys.filter { !it.mine }.map { "吃过${it.name}" }
         }
     }.toState(viewModelScope, emptyList())
+    // 「最近」用
+    val allLogs = dog.forDog(emptyList()) { db.dailyDao().observe(it) }.toState(viewModelScope, emptyList())
+    val health = dog.forDog(emptyList()) { db.healthDao().observe(it) }.toState(viewModelScope, emptyList())
+    val weights = dog.forDog(emptyList()) { db.weightDao().observe(it) }.toState(viewModelScope, emptyList())
+    val album = dog.forDog(emptyList()) { db.albumDao().observe(it) }.toState(viewModelScope, emptyList())
+    val expenses = dog.forDog(emptyList()) { db.expenseDao().observeAll(it) }.toState(viewModelScope, emptyList())
+    val categories = db.categoryDao().observe().toState(viewModelScope, emptyList())
+    val customGreetings = db.settingDao().observe(SETTING_CUSTOM_GREETINGS)
+        .map { it?.lines()?.map(String::trim)?.filter(String::isNotEmpty).orEmpty() }
+        .toState(viewModelScope, emptyList())
+
+    fun saveGreetings(lines: List<String>) = viewModelScope.launch {
+        if (lines.isEmpty()) db.settingDao().delete(SETTING_CUSTOM_GREETINGS)
+        else db.settingDao().upsert(Setting(SETTING_CUSTOM_GREETINGS, lines.joinToString("\n")))
+    }
+
     val budget = db.settingDao().observe(SETTING_MONTHLY_BUDGET).map { it?.toDoubleOrNull() }.toState(viewModelScope, null)
     val albumCount = dog.forDog(0) { db.albumDao().observeCount(it) }.toState(viewModelScope, 0)
 
@@ -127,6 +151,7 @@ fun HomeScreen(
     onOpenAlbum: () -> Unit,
     onOpenFoodSearch: () -> Unit,
     onOpenFoods: () -> Unit,
+    onOpenDaily: () -> Unit,
 ) {
     val vm = pawViewModel { HomeViewModel(it) }
     val todayLogs by vm.todayLogs.collectAsStateWithLifecycle()
@@ -135,6 +160,15 @@ fun HomeScreen(
     val monthExpense by vm.monthExpense.collectAsStateWithLifecycle()
     val budget by vm.budget.collectAsStateWithLifecycle()
     val attention by vm.attention.collectAsStateWithLifecycle()
+    val allLogs by vm.allLogs.collectAsStateWithLifecycle()
+    val health by vm.health.collectAsStateWithLifecycle()
+    val weights by vm.weights.collectAsStateWithLifecycle()
+    val album by vm.album.collectAsStateWithLifecycle()
+    val expenses by vm.expenses.collectAsStateWithLifecycle()
+    val categories by vm.categories.collectAsStateWithLifecycle()
+    val customGreetings by vm.customGreetings.collectAsStateWithLifecycle()
+    var greetingOffset by rememberSaveable { mutableIntStateOf(0) }
+    var editingGreetings by remember { mutableStateOf(false) }
     val albumCount by vm.albumCount.collectAsStateWithLifecycle()
     val goalStatuses by vm.goalStatuses.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<DailyLog?>(null) }
@@ -156,6 +190,13 @@ fun HomeScreen(
     ) { padding ->
         LazyColumn(contentPadding = listPadding(padding, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item { DogCard(dog, attention, onEditProfile, onOpenFoods) }
+            item {
+                GreetingCard(
+                    text = greetingFor(dog, LocalDate.now(), customGreetings, greetingOffset),
+                    onNext = { greetingOffset++ },
+                    onEdit = { editingGreetings = true },
+                )
+            }
             item { FoodSearchEntry(onOpenFoodSearch) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -173,12 +214,17 @@ fun HomeScreen(
                 }
             }
             item {
-                TodayCard(
-                    logs = todayLogs,
-                    onQuickAdd = { type ->
-                        editing = DailyLog(dogId = dog.id, type = type, time = LocalDateTime.now().withSecond(0).withNano(0))
-                    },
-                    onLogClick = { editing = it },
+                RecentCard(
+                    logs = allLogs,
+                    health = health,
+                    weights = weights,
+                    album = album,
+                    expenses = expenses,
+                    categories = categories,
+                    onOpenDaily = onOpenDaily,
+                    onOpenHealth = onOpenHealth,
+                    onOpenAlbum = onOpenAlbum,
+                    onOpenExpense = onOpenExpense,
                 )
             }
             item {
@@ -188,10 +234,14 @@ fun HomeScreen(
                     onOpenGoals = onOpenGoals,
                 )
             }
+            item { TodayCard(todayLogs, onLogClick = { editing = it }) }
             item { ReminderCard(reminders.take(3), onDone = vm::complete, onSeeAll = onOpenReminders) }
         }
     }
 
+    if (editingGreetings) {
+        GreetingsEditor(customGreetings, onDismiss = { editingGreetings = false }, onSave = { vm.saveGreetings(it); editingGreetings = false })
+    }
     editing?.let { log ->
         DailyLogEditor(
             initial = log,
@@ -296,58 +346,24 @@ private fun StatCard(
 }
 
 @Composable
-private fun TodayCard(logs: List<DailyLog>, onQuickAdd: (DailyType) -> Unit, onLogClick: (DailyLog) -> Unit) {
-    val counts = logs.groupingBy { it.type }.eachCount()
+private fun TodayCard(logs: List<DailyLog>, onLogClick: (DailyLog) -> Unit) {
     PawCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(vertical = 16.dp)) {
-            SectionTitle("今日打卡", Modifier.padding(horizontal = 16.dp))
-            Spacer(Modifier.height(12.dp))
-            DailyType.entries.chunked(4).forEach { row ->
-                Row(Modifier.padding(horizontal = 8.dp)) {
-                    row.forEach { type -> QuickButton(type, counts[type] ?: 0, Modifier.weight(1f)) { onQuickAdd(type) } }
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-            if (logs.isNotEmpty()) {
-                PawDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                logs.forEach { log -> DailyLogRow(log, onClick = { onLogClick(log) }) }
-            } else {
+        Column(Modifier.padding(vertical = 12.dp)) {
+            SectionTitle(if (logs.isEmpty()) "今天" else "今天 · ${logs.size} 条", Modifier.padding(horizontal = 16.dp))
+            if (logs.isEmpty()) {
                 Text(
-                    "点上面的按钮，记录今天做了什么",
-                    style = MaterialTheme.typography.bodySmall,
+                    "还没有记录",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
+            } else {
+                logs.forEachIndexed { index, log ->
+                    DailyLogRow(log, onClick = { onLogClick(log) })
+                    if (index < logs.lastIndex) PawDivider(Modifier.padding(start = 64.dp, end = 16.dp))
+                }
             }
         }
-    }
-}
-
-@Composable
-private fun QuickButton(type: DailyType, count: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(
-        modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box {
-            Box(
-                Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(type.color.copy(alpha = if (count > 0) 0.4f else 0.18f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(type.emoji, fontSize = 22.sp)
-            }
-            if (count > 0) {
-                Badge(Modifier.align(Alignment.TopEnd)) { Text("$count") }
-            }
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(type.label, style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -359,16 +375,7 @@ private fun GoalCard(statuses: List<GoalStatus>, onAdd: (DailyType) -> Unit, onO
             SectionTitle("坚持打卡", Modifier.padding(start = 16.dp, end = 4.dp)) {
                 TextButton(onClick = onOpenGoals) { Text(if (statuses.isEmpty()) "去设置" else "设置") }
             }
-            if (statuses.isEmpty()) {
-                Text(
-                    "给遛狗、洗澡这些事定个频率，比如每天遛 2 次、每 14 天洗一次澡，这里会显示进度，该做的时候提醒你。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            } else {
-                statuses.forEach { status -> GoalStatusRow(status, onAdd = { onAdd(status.goal.type) }) }
-            }
+            statuses.forEach { status -> GoalStatusRow(status, onAdd = { onAdd(status.goal.type) }) }
         }
     }
 }
@@ -391,5 +398,38 @@ private fun ReminderCard(reminders: List<Reminder>, onDone: (Reminder) -> Unit, 
                 reminders.forEach { r -> ReminderRow(r, onToggle = { onDone(r) }) }
             }
         }
+    }
+}
+
+/** 每天一句 */
+@Composable
+private fun GreetingCard(text: String, onNext: () -> Unit, onEdit: () -> Unit) {
+    PawCard(Modifier.fillMaxWidth(), color = Pastel.PEACH.container, ledgeColor = Pastel.PEACH.ledge) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 4.dp)) {
+            Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onEdit) { Text("✏️ 自己写") }
+                TextButton(onClick = onNext) { Text("🔄 换一句") }
+            }
+        }
+    }
+}
+
+/** 自己写的祝福，一行一句，和自带的一起每天轮换 */
+@Composable
+private fun GreetingsEditor(current: List<String>, onDismiss: () -> Unit, onSave: (List<String>) -> Unit) {
+    var text by remember { mutableStateOf(current.joinToString("\n")) }
+    EditorDialog(
+        title = "自己写的祝福",
+        onDismiss = onDismiss,
+        onSave = { onSave(text.lines().map(String::trim).filter(String::isNotEmpty)) },
+    ) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            label = { Text("一行一句") },
+            minLines = 6,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }

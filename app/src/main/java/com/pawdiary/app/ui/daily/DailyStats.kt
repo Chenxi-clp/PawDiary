@@ -130,6 +130,7 @@ fun DailyStatsView(logs: List<DailyLog>, goals: List<DailyGoal>, onOpenGoals: ()
             item(key = "chart") { ChartCard(stats, range, today) }
             if (range == StatsRange.WEEK) item(key = "grid") { HabitGridCard(stats, goals, today) }
         }
+        item(key = "compare") { CompareCard(logs, today) }
         item(key = "types") { TypeBreakdownCard(stats, previous, goals, range, logs, today) }
         if (stats.count(DailyType.WALK) > 0) item(key = "walk") { WalkCard(stats.byType[DailyType.WALK].orEmpty()) }
         item(key = "goals") { GoalsEntryCard(goals, onOpenGoals) }
@@ -157,8 +158,7 @@ private fun OverviewCard(stats: PeriodStats, previous: PeriodStats, range: Stats
             }
             Text(
                 when {
-                    previous.logs.isEmpty() && stats.logs.isEmpty() -> "${prevName}也没有记录"
-                    previous.logs.isEmpty() -> "${prevName}没有记录"
+                    previous.logs.isEmpty() -> "${prevName}未记录"
                     diff > 0 -> "比${prevName}多 $diff 次 📈"
                     diff < 0 -> "比${prevName}少 ${-diff} 次"
                     else -> "和${prevName}一样多"
@@ -167,7 +167,7 @@ private fun OverviewCard(stats: PeriodStats, previous: PeriodStats, range: Stats
                 color = onCard,
             )
             Text(
-                "有记录的天数：${stats.byDay.size} / ${stats.elapsedDays(today)} 天" +
+                "${name}记录：${stats.byDay.size} / ${stats.elapsedDays(today)} 天" +
                     (top?.let { " · 最常做：${it.key.emoji}${it.key.label} ${it.value.size} 次" } ?: ""),
                 style = MaterialTheme.typography.bodySmall,
                 color = onCard.copy(alpha = 0.8f),
@@ -332,7 +332,7 @@ private fun TypeBreakdownCard(
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionTitle("各项统计")
             if (types.isEmpty()) {
-                Text("这段时间还没有记录", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("暂无记录", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             types.forEach { type ->
                 val count = stats.count(type)
@@ -388,13 +388,6 @@ private fun TypeBreakdownCard(
                     }
                 }
             }
-            if (types.isNotEmpty()) {
-                Text(
-                    "箭头是和上一${range.unit}相比",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }
@@ -416,6 +409,65 @@ private fun goalAchievement(goal: DailyGoal, stats: PeriodStats, range: StatsRan
             val dates = allLogs.filter { it.type == goal.type }.map { it.time.toLocalDate() }.distinct().sortedDescending().take(6)
             if (dates.size < 2) target
             else "$target · 最近平均 ${formatNumber(daysBetween(dates.last(), dates.first()).toDouble() / (dates.size - 1))} 天一次"
+        }
+    }
+}
+
+/** 对比：本周和上周、本月和上个月，每项各做了几次 */
+@Composable
+private fun CompareCard(logs: List<DailyLog>, today: LocalDate) {
+    val week = StatsRange.WEEK.window(today)
+    val month = StatsRange.MONTH.window(today)
+    val columns = listOf(
+        "本周" to PeriodStats(week, logs),
+        "上周" to PeriodStats(StatsRange.WEEK.window(today.minusWeeks(1)), logs),
+        "本月" to PeriodStats(month, logs),
+        "上月" to PeriodStats(StatsRange.MONTH.window(today.minusMonths(1)), logs),
+    )
+    val types = DailyType.entries.filter { t -> columns.any { it.second.count(t) > 0 } }
+    PawCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionTitle("对比")
+            Row {
+                Spacer(Modifier.width(76.dp))
+                columns.forEach { (label, _) ->
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            if (types.isEmpty()) {
+                Text("暂无记录", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            (types.map { t -> "${t.emoji} ${t.label}" to columns.map { it.second.count(t) } } +
+                listOf("合计" to columns.map { it.second.logs.size }))
+                .forEach { (label, counts) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = if (label == "合计") FontWeight.Bold else FontWeight.Normal, modifier = Modifier.width(76.dp))
+                        counts.forEachIndexed { i, c ->
+                            // 本周、本月和前一列比：多了绿色，少了红色
+                            val compareTo = if (i % 2 == 0) counts[i + 1] else null
+                            Text(
+                                "$c",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = if (i % 2 == 0) FontWeight.ExtraBold else FontWeight.Normal,
+                                textAlign = TextAlign.Center,
+                                color = when {
+                                    compareTo == null -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    c > compareTo -> MaterialTheme.colorScheme.tertiary
+                                    c < compareTo -> MaterialTheme.colorScheme.error
+                                    else -> MaterialTheme.colorScheme.onSurface
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
         }
     }
 }
@@ -478,9 +530,8 @@ private fun GoalsEntryCard(goals: List<DailyGoal>, onOpenGoals: () -> Unit) {
             SectionTitle("频率目标") {
                 TextButton(onClick = onOpenGoals) { Text(if (goals.isEmpty()) "去设置" else "修改") }
             }
-            Text(
-                if (goals.isEmpty()) "给遛狗、洗澡这些事定个频率（比如每天遛 2 次、每 14 天洗一次澡），首页会显示进度，到时间了提醒你。只在 App 里提醒，不发手机通知。"
-                else goals.sortedBy { it.type }.joinToString("\n") { "${it.type.emoji} ${it.type.label}：${it.describe()}" },
+            if (goals.isNotEmpty()) Text(
+                goals.sortedBy { it.type }.joinToString("\n") { "${it.type.emoji} ${it.type.label}：${it.describe()}" },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(end = 12.dp),

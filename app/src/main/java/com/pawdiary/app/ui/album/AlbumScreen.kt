@@ -366,12 +366,7 @@ private fun FilterBar(
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "双指捏合可以缩放",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
+            Spacer(Modifier.weight(1f))
             // 「日 / 月」切换
             PillSwitcher(
                 listOf(false, true),
@@ -486,17 +481,6 @@ private fun EmptyAlbum(filter: AlbumFilter, dogName: String) {
             },
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            when (filter) {
-                AlbumFilter.LIVE -> "用手机「动态照片」拍的照片，导入时会自动识别成实况"
-                AlbumFilter.VIDEO -> "视频会自动压缩成 720p 保存，省空间"
-                else -> "点右下角「添加」，把手机里$dogName 的照片、实况和视频放进来\n会按拍摄日期自动整理好"
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
         )
     }
 }

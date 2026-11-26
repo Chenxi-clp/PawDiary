@@ -194,7 +194,7 @@ private fun DailyListView(logs: List<DailyLog>, onEdit: (DailyLog) -> Unit) {
             item(key = "empty") {
                 EmptyState(
                     filter?.emoji ?: "🦮",
-                    if (filter == null) "还没有记录\n点下面中间的「记一笔」开始吧" else "还没有${filter?.label}记录",
+                    if (filter == null) "还没有记录" else "还没有${filter?.label}记录",
                 )
             }
         }
@@ -249,7 +249,7 @@ private fun DailyHeaderCard(logs: List<DailyLog>) {
                 Text(" 天", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = onCard, modifier = Modifier.padding(bottom = 8.dp))
             }
             Text(
-                if (week.isEmpty()) "本周还没有记录，点下面的爪印记一笔吧" else "本周记了 ${week.size} 条：" + top.joinToString("、") { "${it.key.label} ${it.value} 次" },
+                if (week.isEmpty()) "本周还没有记录" else "本周记了 ${week.size} 条：" + top.joinToString("、") { "${it.key.label} ${it.value} 次" },
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = onCard.copy(alpha = 0.75f),

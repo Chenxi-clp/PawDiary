@@ -75,14 +75,6 @@ fun GoalsScreen(onBack: () -> Unit) {
 
     PawScaffold(title = "频率目标", onBack = onBack) { padding ->
         LazyColumn(contentPadding = listPadding(padding, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                Text(
-                    "给日常事项定个频率，首页的「坚持打卡」会显示进度，快到时间或者超时了会标出来。只在 App 里提醒，不会发手机通知。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-                )
-            }
             items(DailyType.entries) { type ->
                 val goal = goals.firstOrNull { it.type == type }
                 PawCard(
@@ -139,18 +131,7 @@ private fun GoalEditor(initial: DailyGoal, onDismiss: () -> Unit, onSave: (Daily
             suffix = if (interval) "天" else "次",
             decimal = false,
         )
-        Text(
-            value?.let { "即：" + initial.copy(period = period, amount = it).describe() } ?: "请填 1～365 之间的数字",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        if (onDelete != null) {
-            Text(
-                "不想要这个目标了，点左下角「删除」。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        if (value == null) Text("请填 1～365", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
 }
 

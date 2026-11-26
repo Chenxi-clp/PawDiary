@@ -122,14 +122,6 @@ fun CategoriesScreen(onBack: () -> Unit) {
         floatingActionButton = { AddFab("新建分类") { editing = vm.newCategory(categories) } },
     ) { padding ->
         LazyColumn(contentPadding = listPadding(padding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                Text(
-                    "可以建自己的分类，比如「寄养」「保险」「训练课」。自带的分类也能改名字、换图标。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-                )
-            }
             items(categories, key = { it.id }) { c ->
                 val list = usage[c.id].orEmpty()
                 PawCard(Modifier.fillMaxWidth(), onClick = { editing = c }) {

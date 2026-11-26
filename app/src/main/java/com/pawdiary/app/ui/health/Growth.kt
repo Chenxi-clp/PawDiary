@@ -95,7 +95,7 @@ fun GrowthView(
     onEditSize: (BodySize) -> Unit,
 ) {
     if (weights.isEmpty() && sizes.isEmpty()) {
-        EmptyState("⚖️", "还没有体重和尺寸记录\n点右下角「记体重尺寸」\n定期称一称、量一量，看看长了多少")
+        EmptyState("⚖️", "还没有体重和尺寸记录")
         return
     }
     LazyColumn(
@@ -291,14 +291,8 @@ private fun SizeCard(dog: Dog?, sizes: List<BodySize>) {
             }
             val latest = sizes.lastOrNull()
             Text(
-                (latest?.let { listOfNotNull("${monthDay(it.date)} 量的", ageAt(dog, it.date)?.let { a -> "${a}时" }).joinToString("，") + "。" } ?: "") +
-                    "买衣服看胸围和体长，买项圈看颈围。",
+                latest?.let { listOfNotNull("${monthDay(it.date)} 量", ageAt(dog, it.date)).joinToString(" · ") } ?: "还没量过",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                "怎么量：用软尺贴着身体量，别勒太紧。\n" + Measure.entries.joinToString("\n") { "· ${it.label}：${it.how}" },
-                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -450,11 +444,6 @@ fun BodySizeEditor(
         NumberField("胸围", chest, { chest = it }, suffix = "cm")
         NumberField("颈围", neck, { neck = it }, suffix = "cm")
         NumberField("体长（背长）", length, { length = it }, suffix = "cm")
-        Text(
-            "量了哪项填哪项，不用三项都填。",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -489,10 +478,5 @@ fun MeasureEditor(dogId: Long, onDismiss: () -> Unit, onSave: (WeightRecord?, Bo
             NumberField("颈围", neck, { neck = it }, Modifier.weight(1f), suffix = "cm")
         }
         NumberField("体长（背长）", length, { length = it }, suffix = "cm")
-        Text(
-            "称了就填体重，量了哪项就填哪项。",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }

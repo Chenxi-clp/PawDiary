@@ -259,7 +259,7 @@ private fun RecordsView(
         }
         item(key = "list-title") { SectionTitle("全部记录", Modifier.padding(top = 6.dp, start = 2.dp)) }
         if (records.isEmpty()) {
-            item(key = "empty") { EmptyState("💉", "还没有健康记录\n疫苗、驱虫、体检、看病都可以记在这里\n填了「下次时间」会自动提醒你") }
+            item(key = "empty") { EmptyState("💉", "还没有健康记录") }
         }
         items(records, key = { it.id }) { record -> RecordCard(record, dog, onClick = { onEdit(record) }) }
     }
@@ -284,18 +284,16 @@ private fun NeuterCard(dog: Dog, onClick: () -> Unit) {
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                 )
-                Text(
-                    when (dog.neutered) {
+                val detail = when (dog.neutered) {
                         NeuterStatus.YES -> listOfNotNull(
                             dog.neuterDate?.let { "${formatDate(it)}（${sinceText(it, today)}前）" },
                             dog.neuterHospital.takeIf { it.isNotBlank() },
-                        ).joinToString(" · ").ifEmpty { "可以补上做手术的日期和医院" }
-                        NeuterStatus.NO -> "打算绝育的话，可以和兽医商量合适的时间"
-                        NeuterStatus.UNKNOWN -> "点这里填写，看病时医生常会问"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                        ).joinToString(" · ")
+                        NeuterStatus.NO, NeuterStatus.UNKNOWN -> ""
+                    }
+                if (detail.isNotEmpty()) {
+                    Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             Text("修改 ›", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -491,7 +489,7 @@ fun HealthRecordEditor(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        if (isNew) NumberField("花费（选填，会自动记入账本）", cost, { cost = it }, suffix = "元")
+        if (isNew) NumberField("花费（选填）", cost, { cost = it }, suffix = "元")
         OutlinedTextField(
             value = note,
             onValueChange = { note = it },
@@ -537,13 +535,7 @@ private fun NeuterEditor(dog: Dog, onDismiss: () -> Unit, onSave: (Dog, Double?)
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (firstTime) NumberField("花费（选填，会自动记入账本）", cost, { cost = it }, suffix = "元")
+            if (firstTime) NumberField("花费（选填）", cost, { cost = it }, suffix = "元")
         }
-        Text(
-            "绝育情况也会出现在「就医摘要」里。",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Start,
-        )
     }
 }

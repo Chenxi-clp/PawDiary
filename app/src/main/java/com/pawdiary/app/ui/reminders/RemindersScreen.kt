@@ -89,7 +89,7 @@ fun RemindersScreen(onBack: () -> Unit) {
             item {
                 Column(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
                     Text(
-                        "每天上午 9 点左右会推送今天和明天的待办。部分手机（小米、华为、OPPO、vivo 等）需要在系统设置里允许「汪汪日记」通知和后台运行，才能准时收到。",
+                        "每天 9 点左右推送提醒",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -108,7 +108,7 @@ fun RemindersScreen(onBack: () -> Unit) {
                 }
             }
             if (reminders.isEmpty()) {
-                item { EmptyState("⏰", "还没有提醒\n记录疫苗、驱虫时填写「下次时间」\n会自动生成提醒") }
+                item { EmptyState("⏰", "还没有提醒") }
             }
             items(pending, key = { it.id }) { r ->
                 PawCard(Modifier.fillMaxWidth(), onClick = { editing = r }) { ReminderRow(r, onToggle = { vm.toggle(r) }) }

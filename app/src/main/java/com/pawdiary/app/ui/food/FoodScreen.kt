@@ -188,7 +188,7 @@ fun FoodScreen(onBack: () -> Unit, autoFocus: Boolean = false) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(if (query.isBlank()) "这里还没有" else "没找到「${query.trim()}」", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(
-                                "资料里没有不代表能吃。拿不准的东西先别给，问问兽医更放心。",
+                                "资料里没有，拿不准就先别给",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -202,7 +202,7 @@ fun FoodScreen(onBack: () -> Unit, autoFocus: Boolean = false) {
             items(shown, key = { it.id }) { f -> FoodRow(f, eaten[f], onClick = { viewingId = f.id }) }
             item(key = "note") {
                 Text(
-                    "以上只是常识参考，不能代替兽医。狗狗误吃了不能吃的东西，记下吃了什么、大概多少、什么时候，尽快联系兽医。",
+                    "仅供参考，误食请尽快联系兽医",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
@@ -263,7 +263,6 @@ private fun AttentionCard(foods: List<Food>, eaten: Map<Food, List<HealthRecord>
                         .padding(vertical = 2.dp),
                 )
             }
-            Text("点下面列表里的食物，可以标成「我家不能吃」", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -400,11 +399,6 @@ private fun MineEditor(food: Food, onDismiss: () -> Unit, onSave: (String) -> Un
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        Text(
-            "标了以后会显示在首页名片的「注意」里，就医摘要也会带上。",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -445,13 +439,6 @@ private fun FoodEditor(initial: Food, isNew: Boolean, onDismiss: () -> Unit, onS
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        if (!initial.custom) {
-            Text(
-                "这是自带的资料，改了以后以你的为准。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
 

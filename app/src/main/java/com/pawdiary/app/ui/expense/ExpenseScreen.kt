@@ -194,7 +194,7 @@ fun ExpenseScreen(onBack: () -> Unit, onOpenCategories: () -> Unit) {
                 )
             }
             if (shown.isEmpty()) {
-                item(key = "empty") { EmptyState("🧾", "这段时间还没有花费记录\n点右下角「记一笔」") }
+                item(key = "empty") { EmptyState("🧾", "还没有花费记录") }
             }
             byDay.forEach { (date, items) ->
                 item(key = "d${date.toEpochDay()}") {
@@ -291,14 +291,7 @@ private fun BudgetCard(budget: Double?, used: Double, span: Span, today: LocalDa
                 TextButton(onClick = onEdit) { Text(if (budget == null) "设置" else "修改") }
             }
             Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (budget == null) {
-                    Text(
-                        "设个每月预算，花超了会标红提醒你，首页也会显示这个月还剩多少。",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    return@Column
-                }
+                if (budget == null) return@Column
                 val over = used > budget + 0.005
                 val f = fraction(used, budget)
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -364,12 +357,6 @@ private fun TrendCard(kind: PeriodKind, span: Span, items: List<Expense>, catego
     PawCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             SectionTitle(if (category != null) "${category.name}的走势" else "花费走势")
-            Text(
-                if (daily) "每天花了多少，点图上的位置可以看具体金额" else "每个月花了多少，点图上的位置可以看具体金额",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 24.dp, bottom = 8.dp),
-            )
             TrendChart(points, category?.color ?: Pastel.PINK.strong, axis)
         }
     }
@@ -424,9 +411,6 @@ private fun CategoryCard(
                                 Text(" ${c.name}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                 Text("${(amount / current.total * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                             }
-                        }
-                        if (current.byCategory.size > 5) {
-                            Text("还有 ${current.byCategory.size - 5} 类见下面", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -483,14 +467,6 @@ private fun CategoryCard(
                         )
                     }
                 }
-            }
-            if (ids.isNotEmpty()) {
-                Text(
-                    "点一个分类，只看它的走势和明细；再点一下取消",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp, start = 6.dp),
-                )
             }
         }
     }
@@ -631,9 +607,8 @@ private fun BudgetEditor(current: Double?, expenses: List<Expense>, today: Local
         onSave = { onSave(value) },
     ) {
         NumberField("每个月最多花", text, { text = it }, suffix = "元")
-        Text(
-            if (withData.isEmpty()) "按自己的情况填一个大概的数就行，之后随时可以改。"
-            else "参考：上个月花了 ${formatMoney(totals.first())}，最近${withData.size}个月平均 ${formatMoney(withData.average())}。",
+        if (withData.isNotEmpty()) Text(
+            "上个月 ${formatMoney(totals.first())}，近${withData.size}个月平均 ${formatMoney(withData.average())}",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

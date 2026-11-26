@@ -123,7 +123,7 @@ fun CompareScreen(onBack: () -> Unit) {
 
     PawScaffold(title = "那时和现在", onBack = onBack) { padding ->
         if (photos.size < 2 || then == null || now == null) {
-            EmptyState("📷", "相册里至少要有 2 张照片才能对比\n先去相册放几张${name}的照片吧", Modifier.padding(padding))
+            EmptyState("📷", "至少需要 2 张照片", Modifier.padding(padding))
             return@PawScaffold
         }
         Column(
@@ -133,11 +133,6 @@ fun CompareScreen(onBack: () -> Unit) {
                 .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                "左右拖动中间的滑块，看看 $name 变化有多大",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             CompareSlider(then, now)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SideCard("那时", then, dog, weights, Modifier.weight(1f)) { picking = true }
