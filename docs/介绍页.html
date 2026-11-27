@@ -1,0 +1,640 @@
+<title>汪汪日记</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Nunito:wght@800;900&display=swap">
+<style>
+/* 版式：手机优先的单栏长页；宽屏时每个功能变成「文字 + 屏幕片段」两栏。配色沿用 App 自己的：粉白波点底、深梅色、糖果色、卡片底下一道实色台阶 */
+:root {
+  --bg: #FDF6F6; --dot: #FBE1E8; --card: #FFFFFF; --ledge: #F2DCE2;
+  --fg: #32262E; --muted: #8A7F83; --line: #F2E8EB;
+  --plum: #3B2D3A; --on-plum: #FFFFFF;
+  --pink: #FED2DE; --pink-s: #F47A9B; --yellow: #FEF1C2; --yellow-s: #F5B82E;
+  --mint: #DBF5EA; --mint-s: #3FC58F; --blue: #DBEAFF; --blue-s: #5C9BE8;
+  --lav: #ECE7FD; --lav-s: #9C82F0; --peach: #FDE4D8;
+  --good: #0F9460; --bad: #D93F48; --bad-c: #FEE0E0;
+  --paw: #FFD25C; --paw-ledge: #E8B32A; --paw-ink: #3B2D3A;
+  --font-ui: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-num: "Nunito", "Noto Sans SC", "PingFang SC", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #1D1619; --dot: #2A2024; --card: #2A2125; --ledge: #120C0F;
+  --fg: #F2E6EA; --muted: #B8AAB0; --line: #3D3237;
+  --plum: #FE8EAA; --on-plum: #3B2D3A;
+  --pink: #4A2B37; --pink-s: #FE8EAA; --yellow: #4A3F1E; --yellow-s: #FFC93C;
+  --mint: #1E4A3B; --mint-s: #5FD3A6; --blue: #223A57; --blue-s: #6FA9ED;
+  --lav: #392F57; --lav-s: #A98FF5; --peach: #4A3127;
+  --good: #6FDDB0; --bad: #FF8A8E; --bad-c: #5C1C20;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #1D1619; --dot: #2A2024; --card: #2A2125; --ledge: #120C0F;
+  --fg: #F2E6EA; --muted: #B8AAB0; --line: #3D3237;
+  --plum: #FE8EAA; --on-plum: #3B2D3A;
+  --pink: #4A2B37; --pink-s: #FE8EAA; --yellow: #4A3F1E; --yellow-s: #FFC93C;
+  --mint: #1E4A3B; --mint-s: #5FD3A6; --blue: #223A57; --blue-s: #6FA9ED;
+  --lav: #392F57; --lav-s: #A98FF5; --peach: #4A3127;
+  --good: #6FDDB0; --bad: #FF8A8E; --bad-c: #5C1C20;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--dot) 1.6px, transparent 1.7px);
+  background-size: 16px 16px;
+  color: var(--fg); font: 400 16px/1.7 var(--font-ui);
+  padding: 0 16px; overflow-x: hidden;
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 24px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 72px; }
+.wrap > *, .card, .panel, .feature > * { min-width: 0; }
+h1, h2, h3 { margin: 0; text-wrap: balance; line-height: 1.2; }
+p { margin: 0; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+
+/* 卡片：底下一道实色台阶 */
+.card { background: var(--card); border-radius: 24px; box-shadow: 0 5px 0 var(--ledge); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 99px; font-size: 13px; font-weight: 700; }
+.paw-ico { width: 18px; height: 18px; color: var(--pink-s); flex: none; }
+
+/* ---------- 开头 ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: center; }
+@media (min-width: 820px) { .hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); } }
+.hero-text { display: grid; gap: 18px; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { width: 56px; height: 56px; border-radius: 18px; background: var(--paw); box-shadow: 0 5px 0 var(--paw-ledge); display: grid; place-items: center; color: var(--paw-ink); flex: none; }
+.brand-mark svg { width: 32px; height: 32px; }
+.hero h1 { font-size: clamp(44px, 11vw, 76px); font-weight: 900; letter-spacing: 0.02em; }
+.hero .lede { font-size: clamp(18px, 4.6vw, 22px); font-weight: 700; max-width: 22em; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.facts .chip { background: var(--card); box-shadow: 0 3px 0 var(--ledge); font-weight: 500; }
+.try { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.try b { color: var(--fg); }
+
+/* 手机样机 */
+.phone { width: min(340px, 100%); margin: 0 auto; border-radius: 40px; background: var(--fg); padding: 10px; box-shadow: 0 8px 0 var(--ledge); position: relative; }
+.screen { border-radius: 31px; overflow: hidden; position: relative; height: 640px; display: flex; flex-direction: column;
+  background-color: var(--bg); background-image: radial-gradient(var(--dot) 1.3px, transparent 1.4px); background-size: 12px 12px; }
+.scr-body { flex: 1; overflow: hidden; padding: 14px 12px 0; display: grid; gap: 10px; align-content: start; }
+.scr-date { font-size: 11px; color: var(--muted); }
+.scr-title { font-size: 24px; font-weight: 900; margin-top: -4px; }
+.mini { background: var(--card); border-radius: 18px; box-shadow: 0 3px 0 var(--ledge); padding: 12px; }
+.dog { display: flex; gap: 10px; align-items: center; }
+.avatar { width: 52px; height: 52px; border-radius: 16px; background: var(--pink); display: grid; place-items: center; font-size: 28px; flex: none; }
+.dog b { font-size: 18px; }
+.dog small { display: block; font-size: 11px; color: var(--muted); line-height: 1.5; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.tags span { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+.greet { background: var(--peach); box-shadow: 0 3px 0 var(--ledge); border-radius: 18px; padding: 10px 12px; font-size: 13px; font-weight: 700; }
+.tiles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.tile { border-radius: 14px; padding: 8px 10px; }
+.tile i { font-style: normal; font-size: 10px; color: var(--muted); display: block; }
+.tile b { font-family: var(--font-num); font-size: 20px; font-weight: 900; line-height: 1.2; }
+.tile small { font-size: 9px; color: var(--muted); display: block; }
+.nav { display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; background: var(--card); padding: 6px 4px 12px; font-size: 10px; color: var(--muted); text-align: center; }
+.nav .on { color: var(--fg); font-weight: 700; }
+.nav .on span { background: var(--pink); }
+.nav span { display: block; width: 40px; height: 24px; margin: 0 auto 2px; border-radius: 99px; display: grid; place-items: center; font-size: 14px; }
+.pawbtn { all: unset; cursor: pointer; display: grid; justify-items: center; gap: 2px; font-weight: 700; color: var(--fg); font-size: 10px; }
+.pawbtn div { width: 42px; height: 42px; border-radius: 14px; background: var(--paw); box-shadow: 0 4px 0 var(--paw-ledge); display: grid; place-items: center; color: var(--paw-ink); transition: transform .12s; }
+.pawbtn div svg { width: 24px; height: 24px; }
+.pawbtn:active div { transform: translateY(3px); box-shadow: 0 1px 0 var(--paw-ledge); }
+.pawbtn:focus-visible div { outline: 3px solid var(--pink-s); outline-offset: 3px; }
+.pulse div { animation: pulse 1.8s ease-in-out 1s 3; }
+@keyframes pulse { 50% { transform: scale(1.12) rotate(-6deg); } }
+
+.sheet { position: absolute; inset: auto 0 0 0; background: var(--card); border-radius: 26px 26px 0 0; padding: 10px 14px 18px; transform: translateY(105%); transition: transform .28s cubic-bezier(.2,.8,.2,1); box-shadow: 0 -6px 20px rgba(0,0,0,.12); }
+.sheet.open { transform: none; }
+.scrim { position: absolute; inset: 0; background: rgba(30,20,25,.35); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+.grip { width: 36px; height: 4px; border-radius: 99px; background: var(--line); margin: 0 auto 10px; }
+.sheet h4 { margin: 0; font-size: 17px; font-weight: 900; }
+.sheet .lbl { font-size: 11px; color: var(--muted); margin: 10px 0 4px; }
+.qgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.q { all: unset; cursor: pointer; display: grid; justify-items: center; gap: 3px; font-size: 11px; padding: 4px 0; border-radius: 12px; position: relative; }
+.q:focus-visible { outline: 2px solid var(--pink-s); }
+.q span { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font-size: 20px; }
+.q em { position: absolute; top: 0; right: 8px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; background: var(--bad); color: #fff; font: 700 10px/16px var(--font-num); font-style: normal; }
+.toast { position: absolute; left: 50%; bottom: 90px; transform: translate(-50%, 10px); background: var(--plum); color: var(--on-plum); font-size: 12px; font-weight: 700; padding: 6px 14px; border-radius: 99px; opacity: 0; transition: .2s; pointer-events: none; white-space: nowrap; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- 功能区 ---------- */
+.feature { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: center; }
+@media (min-width: 820px) { .feature { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 48px; } .feature.flip > .ftext { order: 2; } }
+.ftext { display: grid; gap: 12px; min-width: 0; }
+.eyebrow { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; color: var(--muted); }
+.ftext h2 { font-size: clamp(28px, 7vw, 40px); font-weight: 900; }
+.ftext p { font-size: 17px; max-width: 26em; }
+.points { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 8px; }
+.points li { display: flex; gap: 10px; align-items: baseline; font-size: 15px; }
+.points li::before { content: ""; width: 8px; height: 8px; border-radius: 3px; background: var(--pink-s); flex: none; transform: translateY(-2px); }
+.panel { padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.ptitle { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 900; }
+
+/* 日常：月历 */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.cal .h { font-size: 12px; color: var(--muted); }
+.cal .d { border-radius: 12px; padding: 4px 0 2px; min-height: 52px; font-size: 13px; }
+.cal .d b { display: block; font-family: var(--font-num); font-weight: 800; }
+.cal .d i { font-style: normal; font-size: 11px; line-height: 1.3; display: block; letter-spacing: -1px; }
+.cal .today b { background: var(--plum); color: var(--on-plum); width: 24px; height: 24px; border-radius: 50%; margin: 0 auto; line-height: 24px; }
+.cal .fut { opacity: .35; }
+.cmp { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cmp th { font-size: 12px; color: var(--muted); font-weight: 700; padding: 4px; }
+.cmp td { padding: 5px 4px; text-align: center; font-family: var(--font-num); font-weight: 800; border-top: 1px dashed var(--line); }
+.cmp td:first-child { text-align: left; font-family: var(--font-ui); font-weight: 500; white-space: nowrap; }
+.up { color: var(--good); } .down { color: var(--bad); } .dim { color: var(--muted); font-weight: 600 !important; }
+
+/* 健康 */
+.rings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ring { display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 12px; font-weight: 700; }
+.ring svg { width: 100%; max-width: 72px; height: auto; }
+.ring small { color: var(--muted); font-weight: 500; font-size: 11px; }
+.wt { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.wt .big { font-size: 48px; font-weight: 900; line-height: 1; }
+.wt .unit { font-weight: 800; margin-bottom: 6px; }
+.pill { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 99px; margin-bottom: 8px; }
+.chart svg { width: 100%; height: auto; display: block; }
+.neuter { display: flex; gap: 12px; align-items: center; background: var(--blue); border-radius: 18px; padding: 12px; }
+.neuter span { width: 40px; height: 40px; border-radius: 13px; background: var(--card); display: grid; place-items: center; font-size: 20px; flex: none; }
+
+/* 能不能吃 */
+.search { display: flex; align-items: center; gap: 8px; background: var(--card); border: 2px solid var(--fg); border-radius: 99px; padding: 6px 8px 6px 16px; }
+.search input { all: unset; flex: 1; min-width: 0; font-size: 17px; color: var(--fg); }
+.search input::placeholder { color: var(--muted); }
+.search:focus-within { box-shadow: 0 0 0 4px var(--pink); }
+.hot { display: flex; flex-wrap: wrap; gap: 6px; }
+.hot button { all: unset; cursor: pointer; font-size: 13px; padding: 4px 12px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); }
+.hot button:focus-visible { outline: 2px solid var(--pink-s); }
+.answer { border-radius: 20px; padding: 14px 16px; display: grid; gap: 6px; }
+.answer .lv { font-size: 22px; font-weight: 900; }
+.answer .src { font-size: 12px; color: var(--muted); }
+.lv-no { background: var(--pink); } .lv-caution { background: var(--yellow); } .lv-ok { background: var(--mint); } .lv-none { background: var(--bg); border: 1px dashed var(--line); }
+
+/* 记账 */
+.money { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+@media (max-width: 420px) { .money { grid-template-columns: 1fr; justify-items: center; } }
+.donut { width: 140px; height: 140px; }
+.legend { display: grid; gap: 6px; font-size: 14px; min-width: 0; width: 100%; }
+.legend div { display: flex; align-items: center; gap: 8px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.legend b { margin-left: auto; font-family: var(--font-num); }
+.bar { height: 12px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bar div { height: 100%; border-radius: 99px; background: var(--bad); }
+.insight { background: var(--blue); border-radius: 18px; padding: 12px 14px; display: grid; gap: 4px; font-size: 14px; }
+
+/* 相册：那时和现在 */
+.compare { position: relative; border-radius: 22px; overflow: hidden; aspect-ratio: 4 / 3; max-width: 100%; user-select: none; }
+.compare svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.compare .then { clip-path: inset(0 calc(100% - var(--split, 50%)) 0 0); }
+.compare .handle { position: absolute; top: 0; bottom: 0; left: var(--split, 50%); width: 3px; background: #fff; transform: translateX(-50%); pointer-events: none; }
+.compare .handle::after { content: "⇆"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #3B2D3A; display: grid; place-items: center; font-weight: 900; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.compare input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+.compare .tag { position: absolute; top: 10px; font-size: 12px; font-weight: 700; color: #fff; background: rgba(0,0,0,.45); padding: 2px 10px; border-radius: 99px; pointer-events: none; }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px; }
+.sides div { background: var(--bg); border-radius: 14px; padding: 8px 12px; }
+.sides b { display: block; font-size: 15px; }
+
+/* 更多 */
+.more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px; }
+.more .card { padding: 16px; display: grid; gap: 6px; align-content: start; }
+.more .ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; }
+.more h3 { font-size: 17px; font-weight: 900; }
+.more p { font-size: 14px; color: var(--muted); }
+
+/* 安装 */
+.install { display: grid; gap: 18px; }
+.install h2 { font-size: clamp(28px, 7vw, 40px); font-weight: 900; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 14px; }
+.steps .card { padding: 18px; display: grid; gap: 10px; align-content: start; }
+.steps h3 { font-size: 18px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+.steps ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 15px; }
+.steps .note { font-size: 13px; background: var(--yellow); border-radius: 14px; padding: 8px 12px; }
+.path { font-weight: 700; background: var(--blue); padding: 0 6px; border-radius: 6px; }
+.backup { background: var(--pink); border-radius: 22px; padding: 16px 18px; display: grid; gap: 4px; box-shadow: 0 5px 0 var(--ledge); }
+.backup b { font-size: 17px; }
+footer { text-align: center; color: var(--muted); font-size: 13px; display: grid; gap: 6px; justify-items: center; }
+footer .brand-mark { width: 40px; height: 40px; border-radius: 13px; box-shadow: 0 4px 0 var(--paw-ledge); }
+footer .brand-mark svg { width: 22px; height: 22px; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="paw" viewBox="0 0 24 24"><g fill="currentColor"><ellipse cx="6" cy="9.5" rx="2.3" ry="2.9"/><ellipse cx="10" cy="5.6" rx="2.3" ry="2.9"/><ellipse cx="14.5" cy="5.6" rx="2.3" ry="2.9"/><ellipse cx="18.3" cy="9.6" rx="2.3" ry="2.9"/><path d="M12.2 11.2c-3.3 0-6.4 3.6-6.4 6.3 0 1.9 1.4 2.8 3 2.8 1.3 0 2.2-.6 3.4-.6s2.1.6 3.4.6c1.6 0 3-.9 3-2.8 0-2.7-3.1-6.3-6.4-6.3z"/></g></symbol>
+</svg>
+
+<main class="wrap">
+
+  <!-- 开头 -->
+  <section class="hero">
+    <div class="hero-text">
+      <div class="brand">
+        <div class="brand-mark"><svg><use href="#paw"/></svg></div>
+        <span class="chip" style="background:var(--pink)">安卓 · 华为 · 1.6 版</span>
+      </div>
+      <h1>汪汪日记</h1>
+      <p class="lede">狗狗的吃喝拉撒、打针体检、照片视频和每一笔花费，记在同一个地方。</p>
+      <div class="facts">
+        <span class="chip">不用注册</span>
+        <span class="chip">不联网，数据只在手机里</span>
+        <span class="chip">安装包约 3MB</span>
+        <span class="chip">没有广告</span>
+      </div>
+      <p class="try"><svg class="paw-ico"><use href="#paw"/></svg><span>点右边手机里的<b>黄色爪印</b>，试试「记一笔」</span></p>
+    </div>
+
+    <div class="phone" aria-label="汪汪日记首页示例">
+      <div class="screen">
+        <div class="scr-body">
+          <div>
+            <div class="scr-date">11月27日 周五</div>
+            <div class="scr-title">汪汪日记</div>
+          </div>
+          <div class="mini">
+            <div class="dog">
+              <div class="avatar">🐶</div>
+              <div><b>Lucky ♂</b><small>柴犬 · 2岁 · 已绝育</small><small>陪伴你的第 386 天</small></div>
+            </div>
+            <div class="tags">
+              <span style="background:var(--yellow)">🎂 距离 3 岁生日还有 350 天</span>
+              <span style="background:var(--bad-c);color:var(--bad)">⚠️ 注意：吃过葡萄</span>
+            </div>
+          </div>
+          <div class="greet">Lucky，今天也是被爱着的一天 💛</div>
+          <div class="mini" style="display:grid;gap:8px">
+            <div class="ptitle" style="font-size:13px"><svg class="paw-ico" style="width:14px;height:14px"><use href="#paw"/></svg>最近 · 本周</div>
+            <div class="tiles">
+              <div class="tile" style="background:var(--mint)"><i>日常 ›</i><b><span id="cnt">8</span></b> <span style="font-size:10px;font-weight:700">次打卡</span><small>遛狗 3 次 · 55 分钟</small></div>
+              <div class="tile" style="background:var(--yellow)"><i>花费 ›</i><b>¥688</b><small>最多：寄养 ¥300</small></div>
+              <div class="tile" style="background:var(--blue)"><i>健康 ›</i><b>9.3</b> <span style="font-size:10px;font-weight:700">kg</span><small>比上周 +0.2 kg</small></div>
+              <div class="tile" style="background:var(--pink)"><i>相册 ›</i><b>6</b> <span style="font-size:10px;font-weight:700">个新瞬间</span><small>照片 2 · 视频 4</small></div>
+            </div>
+          </div>
+        </div>
+        <nav class="nav" aria-hidden="false">
+          <div class="on"><span>🏠</span>首页</div>
+          <div><span>📅</span>日常</div>
+          <button class="pawbtn pulse" id="pawbtn" type="button" aria-label="记一笔"><div><svg><use href="#paw"/></svg></div>记一笔</button>
+          <div><span>🖼️</span>相册</div>
+          <div><span>🩺</span>健康</div>
+        </nav>
+        <div class="scrim" id="scrim"></div>
+        <div class="sheet" id="sheet" role="dialog" aria-label="记一笔">
+          <div class="grip"></div>
+          <h4>记一笔</h4>
+          <div class="lbl">日常打卡</div>
+          <div class="qgrid" id="qdaily"></div>
+          <div class="lbl">其他</div>
+          <div class="qgrid" id="qother"></div>
+        </div>
+        <div class="toast" id="toast">记好啦 🐾</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 日常 -->
+  <section class="feature">
+    <div class="ftext">
+      <span class="eyebrow"><svg class="paw-ico"><use href="#paw"/></svg>日常</span>
+      <h2>今天遛了几次，一眼就知道</h2>
+      <p>喂食、遛狗、便便、洗澡、美容、喂药，点一下就记好。</p>
+      <ul class="points">
+        <li>列表、周历、月历、分析四种看法</li>
+        <li>忘记记了，可以给过去的日子补上</li>
+        <li>定个频率，比如每天遛 2 次、每 14 天洗一次澡，首页显示进度</li>
+        <li>本周和上周、本月和上个月，每项做了几次直接对比</li>
+      </ul>
+    </div>
+    <div class="card panel">
+      <div class="ptitle"><svg class="paw-ico"><use href="#paw"/></svg>2026年11月</div>
+      <div class="cal" id="cal"></div>
+      <table class="cmp">
+        <thead><tr><th></th><th>本周</th><th>上周</th><th>本月</th><th>上月</th></tr></thead>
+        <tbody>
+          <tr><td>🦮 遛狗</td><td class="up">12</td><td class="dim">9</td><td class="up">41</td><td class="dim">36</td></tr>
+          <tr><td>🛁 洗澡</td><td>1</td><td class="dim">1</td><td class="down">2</td><td class="dim">3</td></tr>
+          <tr><td>💩 便便</td><td class="up">13</td><td class="dim">12</td><td>48</td><td class="dim">48</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 健康 -->
+  <section class="feature flip">
+    <div class="ftext">
+      <span class="eyebrow"><svg class="paw-ico"><use href="#paw"/></svg>健康</span>
+      <h2>疫苗驱虫到期，不会再忘</h2>
+      <p>记下疫苗、驱虫、体检、看病，填上下次时间，到期前手机会提醒。</p>
+      <ul class="points">
+        <li>圆环显示离下次还有几天</li>
+        <li>体重曲线和胸围、颈围、体长放在一起看</li>
+        <li>绝育信息、误食记录都有地方记</li>
+        <li>看病时打开「就医摘要」，一页给医生看清楚，也能发微信</li>
+      </ul>
+    </div>
+    <div class="card panel">
+      <div class="neuter"><span>✂️</span><div><b>已绝育</b><div class="muted" style="font-size:13px">2026-11-02 · 宠物医院</div></div></div>
+      <div class="rings" id="rings"></div>
+      <div>
+        <div class="muted" style="font-size:13px">最新体重 · 11月26日 · 2岁</div>
+        <div class="wt"><span class="big num">9.3</span><span class="unit">kg</span><span class="pill" style="background:var(--mint);color:var(--good)">半年 +4.1 kg</span></div>
+      </div>
+      <div class="chart" id="weight"></div>
+    </div>
+  </section>
+
+  <!-- 能不能吃 -->
+  <section class="feature">
+    <div class="ftext">
+      <span class="eyebrow"><svg class="paw-ico"><use href="#paw"/></svg>能不能吃</span>
+      <h2>酸奶能吃吗？搜一下</h2>
+      <p>App 自带 76 种常见食物，分成不能吃、少量、可以吃，写明原因和资料来源。</p>
+      <ul class="points">
+        <li>资料整理自 ASPCA、默克兽医手册、美国 FDA、美国养犬俱乐部 AKC</li>
+        <li>可以标「我家不能吃」，比如过敏的东西</li>
+        <li>记过误食的食物会标上「吃过」，首页提醒</li>
+      </ul>
+    </div>
+    <div class="card panel">
+      <label class="search" for="q">
+        <span aria-hidden="true">🔍</span>
+        <input id="q" type="search" placeholder="试试：葡萄、酸奶、鸡骨头" autocomplete="off">
+      </label>
+      <div class="hot" id="hot"></div>
+      <div class="answer" id="answer" aria-live="polite"></div>
+      <p class="muted" style="font-size:12px">这里放了一部分示例，完整的 76 种在 App 里。仅供参考，误食请尽快联系兽医。</p>
+    </div>
+  </section>
+
+  <!-- 记账 -->
+  <section class="feature flip">
+    <div class="ftext">
+      <span class="eyebrow"><svg class="paw-ico"><use href="#paw"/></svg>记账</span>
+      <h2>钱花在哪了，清清楚楚</h2>
+      <p>口粮、零食、医疗、玩具……每一笔都记下，按周、月、年看。</p>
+      <ul class="points">
+        <li>每天花了多少的走势图，点一下看金额</li>
+        <li>设每月预算，超了标红</li>
+        <li>和上个月比多花还是少花，多在哪一类</li>
+        <li>分类可以自己加，比如寄养、保险、训练课</li>
+      </ul>
+    </div>
+    <div class="card panel">
+      <div class="ptitle"><svg class="paw-ico"><use href="#paw"/></svg>花在哪里 · 本月</div>
+      <div class="money">
+        <svg class="donut" id="donut" viewBox="0 0 140 140" role="img" aria-label="本月花费分类：医疗 920 元，寄养 300 元，口粮 268 元"></svg>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div style="display:grid;gap:6px">
+        <div style="display:flex;justify-content:space-between;font-size:14px"><span>已用 <b class="num" style="color:var(--bad);font-size:18px">¥1,488</b></span><span class="muted">预算 ¥1,000</span></div>
+        <div class="bar"><div style="width:100%"></div></div>
+        <div style="color:var(--bad);font-size:13px;font-weight:700">超出预算 ¥488</div>
+      </div>
+      <div class="insight">
+        <div>花得最多的是医疗：¥920，占 62%</div>
+        <div>最大一笔：11月2日 绝育手术 ¥800</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 相册 -->
+  <section class="feature">
+    <div class="ftext">
+      <span class="eyebrow"><svg class="paw-ico"><use href="#paw"/></svg>相册</span>
+      <h2>那时候，它才这么小</h2>
+      <p>照片、视频、华为动态照片都能放，按拍摄日期自动整理。</p>
+      <ul class="points">
+        <li>两根手指捏合，在大图、按日、按月之间切换</li>
+        <li>视频自动压成 720p，省手机空间</li>
+        <li>「那时和现在」：两张照片左右拖动对比</li>
+        <li>「狗狗的第一次」：第一次回家、第一次握手，配照片记下来</li>
+      </ul>
+    </div>
+    <div class="card panel">
+      <div class="compare" id="compare">
+        <svg viewBox="0 0 400 300" aria-hidden="true">
+          <rect width="400" height="300" fill="#9AD8B8"/>
+          <rect y="236" width="400" height="64" fill="#5DB98C"/>
+          <ellipse cx="200" cy="158" rx="92" ry="86" fill="#F6E7D2"/>
+          <ellipse cx="114" cy="128" rx="34" ry="58" fill="#C98A4B" transform="rotate(18 114 128)"/>
+          <ellipse cx="286" cy="128" rx="34" ry="58" fill="#C98A4B" transform="rotate(-18 286 128)"/>
+          <circle cx="166" cy="146" r="9" fill="#2B2024"/><circle cx="234" cy="146" r="9" fill="#2B2024"/>
+          <ellipse cx="200" cy="182" rx="15" ry="11" fill="#2B2024"/>
+          <path d="M178 206 q22 18 44 0" stroke="#2B2024" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M188 214 q12 20 24 0z" fill="#F07C95"/>
+        </svg>
+        <svg class="then" viewBox="0 0 400 300" aria-hidden="true">
+          <rect width="400" height="300" fill="#F8C9D6"/>
+          <rect y="236" width="400" height="64" fill="#EFA9BC"/>
+          <ellipse cx="200" cy="178" rx="58" ry="54" fill="#F6E7D2"/>
+          <ellipse cx="146" cy="166" rx="22" ry="34" fill="#C98A4B" transform="rotate(25 146 166)"/>
+          <ellipse cx="254" cy="166" rx="22" ry="34" fill="#C98A4B" transform="rotate(-25 254 166)"/>
+          <circle cx="180" cy="172" r="7.5" fill="#2B2024"/><circle cx="220" cy="172" r="7.5" fill="#2B2024"/>
+          <ellipse cx="200" cy="192" rx="9" ry="7" fill="#2B2024"/>
+          <path d="M188 206 q12 9 24 0" stroke="#2B2024" stroke-width="4" fill="none" stroke-linecap="round"/>
+        </svg>
+        <span class="tag" style="left:10px">那时</span>
+        <span class="tag" style="right:10px">现在</span>
+        <div class="handle"></div>
+        <input id="split" type="range" min="0" max="100" value="50" aria-label="左右拖动对比那时和现在">
+      </div>
+      <div class="sides">
+        <div><span class="muted">那时</span><b>5月30日</b>2个月大 · 5.2 kg</div>
+        <div><span class="muted">现在</span><b>11月26日</b>2岁 · 9.3 kg</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 更多 -->
+  <section class="more">
+    <div class="card"><div class="ico" style="background:var(--peach)">💌</div><h3>每天一句</h3><p>每天换一句给狗狗的话，生日和到家纪念日有专门的祝福，也能自己写。</p></div>
+    <div class="card"><div class="ico" style="background:var(--yellow)">⏰</div><h3>待办提醒</h3><p>每周、每月、每 3 个月、每年重复，打勾后自动排好下一次。</p></div>
+    <div class="card"><div class="ico" style="background:var(--lav)">🌙</div><h3>深色模式</h3><p>手机切到深色，App 跟着变，晚上看不刺眼。</p></div>
+    <div class="card"><div class="ico" style="background:var(--mint)">📦</div><h3>一键备份</h3><p>全部记录和照片打成一个文件，换手机时恢复。</p></div>
+  </section>
+
+  <!-- 安装 -->
+  <section class="install" id="install">
+    <span class="eyebrow"><svg class="paw-ico"><use href="#paw"/></svg>安装</span>
+    <h2>怎么装到手机上</h2>
+    <div class="steps">
+      <div class="card">
+        <h3>📱 安卓手机</h3>
+        <p class="muted" style="font-size:14px">小米、OPPO、vivo、荣耀、三星等</p>
+        <ol>
+          <li>微信收到 <b>汪汪日记-1.6.apk</b>，点开下载</li>
+          <li>选「用其他应用打开」→「安装器」</li>
+          <li>提示未知来源：点「设置」，打开「允许安装」</li>
+          <li>提示有风险：选「继续安装」</li>
+          <li>第一次打开，允许发送通知</li>
+        </ol>
+        <p class="note">提醒要准时：在系统设置里给汪汪日记打开「自启动」，省电策略选「无限制」。</p>
+      </div>
+      <div class="card">
+        <h3>🌸 华为手机</h3>
+        <p class="muted" style="font-size:14px">先看 <span class="path">设置 → 关于手机</span> 里的 HarmonyOS 版本</p>
+        <ol>
+          <li><b>HarmonyOS 4 及以下</b>：和安卓一样装。提示纯净模式时点「仍然安装」，或在 <span class="path">设置 → 系统和更新 → 纯净模式</span> 里先退出</li>
+          <li><b>HarmonyOS 5 及以上</b>：系统不能直接装安卓安装包，可以试试应用市场里的「卓易通」，在它里面安装</li>
+        </ol>
+        <p class="note">提醒要准时：<span class="path">设置 → 应用和服务 → 应用启动管理 → 汪汪日记</span>，关掉「自动管理」，三个开关都打开。</p>
+      </div>
+    </div>
+    <div class="backup">
+      <b>记得每个月备份一次</b>
+      <span>数据只存在这台手机里，卸载或换手机前，在 App 的设置里导出备份，存到微信或网盘。升级新版本直接覆盖安装，记录不会丢。</span>
+    </div>
+  </section>
+
+  <footer>
+    <div class="brand-mark"><svg><use href="#paw"/></svg></div>
+    <div><b style="color:var(--fg)">汪汪日记 1.6</b> · 支持 Android 8.0 及以上</div>
+    <div>页面里的狗狗和数字都是示例</div>
+  </footer>
+</main>
+
+<script>
+(() => {
+  // ---------- 记一笔 ----------
+  const daily = [["🍚","喂食","#FFE2B8"],["🦮","遛狗","#D2F0D4"],["💩","便便","#EADFDB"],["🎾","玩耍","#D3F1EE"],["🛁","洗澡","#D8E9FB"],["✂️","美容","#FBD7E5"],["💊","喂药","#E6DDF6"],["📝","其他","#E3E9EC"]];
+  const other = [["⚖️","体重尺寸","#D4EEFB"],["💉","健康","#F8D8D8"],["💰","花费","#FFE6C6"],["🎉","第一次","#EEDCF2"]];
+  const counts = { "喂食": 1, "遛狗": 3, "便便": 1 };
+  const sheet = document.getElementById("sheet"), scrim = document.getElementById("scrim"), toast = document.getElementById("toast");
+  const pawbtn = document.getElementById("pawbtn"), cnt = document.getElementById("cnt");
+  const fill = (el, list, isDaily) => {
+    el.innerHTML = "";
+    list.forEach(([e, n, c]) => {
+      const b = document.createElement("button");
+      b.className = "q"; b.type = "button";
+      b.innerHTML = `<span style="background:${c}">${e}</span>${n}` + (isDaily && counts[n] ? `<em>${counts[n]}</em>` : "");
+      b.addEventListener("click", () => {
+        if (isDaily) { counts[n] = (counts[n] || 0) + 1; cnt.textContent = String(+cnt.textContent + 1); }
+        close(); toast.textContent = `${e} ${n} 记好啦`;
+        toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 1400);
+      });
+      el.appendChild(b);
+    });
+  };
+  const open = () => {
+    fill(document.getElementById("qdaily"), daily, true);
+    fill(document.getElementById("qother"), other, false);
+    sheet.classList.add("open"); scrim.classList.add("open"); pawbtn.classList.remove("pulse");
+    sheet.querySelector(".q").focus({ preventScroll: true });
+  };
+  const close = () => { sheet.classList.remove("open"); scrim.classList.remove("open"); };
+  pawbtn.addEventListener("click", open);
+  scrim.addEventListener("click", close);
+  sheet.addEventListener("keydown", e => { if (e.key === "Escape") { close(); pawbtn.focus(); } });
+
+  // ---------- 月历（2026 年 11 月，示例数据） ----------
+  const marks = { 2:"🍚🦮", 3:"🦮💩", 5:"🦮🛁", 8:"🍚🦮", 9:"🦮", 11:"🦮💩", 12:"✂️", 14:"🦮🎾", 16:"🍚🦮", 18:"🦮💩", 19:"🛁", 21:"🦮🎾", 23:"✂️", 24:"🛁", 25:"🍚", 26:"🍚🦮💩", 27:"🍚" };
+  const today = 27, cal = document.getElementById("cal");
+  let html = ["一","二","三","四","五","六","日"].map(d => `<div class="h">${d}</div>`).join("");
+  const lead = 6; // 2026-11-01 是周日
+  html += "<div></div>".repeat(lead);
+  for (let d = 1; d <= 30; d++) {
+    const cls = d === today ? "d today" : d > today ? "d fut" : "d";
+    const bg = d === today ? "background:var(--pink)" : "";
+    html += `<div class="${cls}" style="${bg}"><b>${d}</b><i>${marks[d] || ""}</i></div>`;
+  }
+  cal.innerHTML = html;
+
+  // ---------- 到期圆环 ----------
+  const rings = [["💉疫苗", 365, 365, "var(--blue-s)", "2027.11.26"], ["💊体内驱虫", 61, 92, "var(--mint-s)", "1月26日到期"], ["🧴体外驱虫", 5, 30, "var(--yellow-s)", "12月2日到期"]];
+  document.getElementById("rings").innerHTML = rings.map(([label, left, total, color, sub]) => {
+    const r = 30, c = 2 * Math.PI * r, f = left / total;
+    return `<div class="ring"><svg viewBox="0 0 72 72" role="img" aria-label="${label}还有${left}天">
+      <circle cx="36" cy="36" r="${r}" fill="none" stroke="var(--line)" stroke-width="7"/>
+      <circle cx="36" cy="36" r="${r}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round"
+        stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/>
+      <text x="36" y="40" text-anchor="middle" fill="var(--fg)" font-family="Nunito, sans-serif" font-weight="900" font-size="17">${left}</text>
+      <text x="36" y="52" text-anchor="middle" fill="var(--muted)" font-size="8">天</text></svg>${label}<small>${sub}</small></div>`;
+  }).join("");
+
+  // ---------- 体重曲线（按日期比例画，示例数据） ----------
+  const pts = [["2026-05-30", 5.2], ["2026-06-28", 6.4], ["2026-07-26", 7.3], ["2026-08-30", 8.0], ["2026-09-27", 8.6], ["2026-10-26", 9.1], ["2026-11-26", 9.3]];
+  const W = 340, H = 150, L = 32, R = 12, T = 12, B = 22;
+  const t = s => new Date(s + "T00:00:00").getTime();
+  const t0 = t(pts[0][0]), t1 = t(pts[pts.length - 1][0]), lo = 5, hi = 10;
+  const x = s => L + (W - L - R) * (t(s) - t0) / (t1 - t0);
+  const y = v => T + (H - T - B) * (hi - v) / (hi - lo);
+  let line = "";
+  pts.forEach(([d, v], i) => {
+    if (i === 0) { line += `M${x(d).toFixed(1)} ${y(v).toFixed(1)}`; return; }
+    const [pd, pv] = pts[i - 1], mx = (x(pd) + x(d)) / 2;
+    line += ` C${mx.toFixed(1)} ${y(pv).toFixed(1)} ${mx.toFixed(1)} ${y(v).toFixed(1)} ${x(d).toFixed(1)} ${y(v).toFixed(1)}`;
+  });
+  const last = pts[pts.length - 1];
+  const area = `${line} L${x(last[0]).toFixed(1)} ${H - B} L${L} ${H - B} Z`;
+  const grid = [5, 7.5, 10].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="4 4"/><text x="0" y="${y(v) + 4}" fill="var(--muted)" font-size="10">${v} kg</text>`).join("");
+  const dots = pts.map(([d, v], i) => `<circle cx="${x(d).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${i === pts.length - 1 ? 6 : 3.5}" fill="var(--card)" stroke="var(--pink-s)" stroke-width="2.5"/>`).join("");
+  document.getElementById("weight").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="体重从 5 月 30 日的 5.2 公斤长到 11 月 26 日的 9.3 公斤">
+    <defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--pink-s)" stop-opacity=".35"/><stop offset="1" stop-color="var(--pink-s)" stop-opacity="0"/></linearGradient></defs>
+    ${grid}<path d="${area}" fill="url(#wg)"/><path d="${line}" fill="none" stroke="var(--pink-s)" stroke-width="3" stroke-linecap="round"/>${dots}
+    <text x="${L}" y="${H - 4}" fill="var(--muted)" font-size="10">5/30</text><text x="${W - R}" y="${H - 4}" fill="var(--muted)" font-size="10" text-anchor="end">11/26</text></svg>`;
+
+  // ---------- 甜甜圈 ----------
+  const spend = [["医疗", 920, "#E57373"], ["寄养", 300, "#4DB6AC"], ["口粮", 268, "#FFB74D"]];
+  const total = spend.reduce((s, a) => s + a[1], 0), rr = 52, cc = 2 * Math.PI * rr;
+  let off = 0, arcs = `<circle cx="70" cy="70" r="${rr}" fill="none" stroke="var(--line)" stroke-width="20"/>`;
+  spend.forEach(([n, v, c]) => {
+    const len = cc * v / total;
+    arcs += `<circle cx="70" cy="70" r="${rr}" fill="none" stroke="${c}" stroke-width="20" stroke-dasharray="${(len - 2).toFixed(1)} ${cc.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 70 70)"/>`;
+    off += len;
+  });
+  arcs += `<text x="70" y="72" text-anchor="middle" fill="var(--fg)" font-family="Nunito, sans-serif" font-weight="900" font-size="20">¥1,488</text><text x="70" y="90" text-anchor="middle" fill="var(--muted)" font-size="11">3 类</text>`;
+  document.getElementById("donut").innerHTML = arcs;
+  document.getElementById("legend").innerHTML = spend.map(([n, v, c]) => `<div><i style="background:${c}"></i>${n}<b>${Math.round(v / total * 100)}%</b></div>`).join("");
+
+  // ---------- 那时和现在 ----------
+  const cmp = document.getElementById("compare"), split = document.getElementById("split");
+  const setSplit = () => cmp.style.setProperty("--split", split.value + "%");
+  split.addEventListener("input", setSplit); setSplit();
+
+  // ---------- 能不能吃（App 里资料的一部分） ----------
+  const foods = [
+    ["巧克力", "可可 黑巧克力 布朗尼", "no", "含可可碱和咖啡因，会呕吐、腹泻、心跳过快，严重时抽搐。越黑越苦越危险。", "ASPCA；默克兽医手册"],
+    ["葡萄", "葡萄干 提子 青提", "no", "可能导致急性肾衰竭，很少的量就可能出事，误食立刻就医。", "ASPCA；默克兽医手册；AKC"],
+    ["洋葱", "洋葱圈 洋葱粉", "no", "会破坏红细胞，引起贫血。生的、熟的、粉末都有毒。", "ASPCA；默克兽医手册"],
+    ["大蒜", "蒜 蒜蓉 蒜粉", "no", "毒性比洋葱还强，会损伤红细胞导致贫血。", "ASPCA；默克兽医手册"],
+    ["木糖醇", "无糖口香糖 口香糖 代糖", "no", "让血糖骤降，还会伤肝。一两片无糖口香糖就可能危及小型犬。", "美国 FDA；ASPCA"],
+    ["熟骨头", "鸡骨头 鸡骨 鱼刺 排骨", "no", "煮熟的骨头变脆，碎片可能卡喉咙、划伤肠胃。", "美国 FDA；AKC"],
+    ["夏威夷果", "澳洲坚果", "no", "吃后可能后腿无力、发抖、呕吐、发烧。", "ASPCA"],
+    ["牛油果", "鳄梨", "no", "含持久素，可能引起呕吐腹泻；果核容易卡住肠道。", "ASPCA；AKC"],
+    ["咖啡 / 茶", "咖啡 茶 奶茶", "no", "咖啡因会让狗烦躁、心跳过快、发抖。", "ASPCA"],
+    ["酸奶", "无糖酸奶 原味酸奶", "caution", "原味无糖的可以少量，一两勺就够；加糖、调味、含木糖醇的不行。", "AKC"],
+    ["牛奶", "鲜奶 奶粉", "caution", "很多狗乳糖不耐受，喝了会拉肚子。", "AKC；ASPCA"],
+    ["花生酱", "花生", "caution", "原味无盐的可以少量；一定看配料，有木糖醇的非常危险。", "AKC；美国 FDA"],
+    ["西红柿", "番茄 圣女果", "caution", "只给熟透的果肉；绿色未熟的、茎和叶不要给。", "AKC"],
+    ["猪肉", "瘦肉 里脊", "caution", "瘦肉彻底煮熟、不放调料可以少量；肥肉容易引起胰腺炎。", "AKC"],
+    ["虾", "虾仁 大虾", "caution", "煮熟去头去壳去尾，少量；生虾可能带细菌。", "AKC"],
+    ["鸡肉", "鸡胸肉", "ok", "优质蛋白。去皮去骨，白水煮熟，不放调料。", "AKC"],
+    ["熟鸡蛋", "鸡蛋 水煮蛋", "ok", "煮熟的鸡蛋是好蛋白质，不放盐油。", "AKC"],
+    ["胡萝卜", "红萝卜", "ok", "热量低、纤维多，切小块给，生的还能帮助清洁牙齿。", "AKC"],
+    ["苹果", "", "ok", "去核去籽切小块；籽里有少量氰苷。", "AKC"],
+    ["西瓜", "", "ok", "去籽去皮切小块，夏天解暑。", "AKC"],
+    ["南瓜", "南瓜泥", "ok", "蒸熟的原味南瓜，对拉肚子和便秘都有帮助。", "AKC"],
+    ["蓝莓", "", "ok", "个头小，适合当训练奖励。", "AKC"],
+    ["米饭", "白米饭 粥", "ok", "好消化，拉肚子时兽医常建议吃白米饭加煮鸡肉。", "AKC"],
+  ];
+  const LV = { no: ["❌ 不能吃", "lv-no"], caution: ["⚠️ 少量 / 有条件", "lv-caution"], ok: ["✅ 可以吃", "lv-ok"] };
+  const q = document.getElementById("q"), answer = document.getElementById("answer");
+  const find = s => {
+    s = s.trim(); if (!s) return null;
+    return foods.find(f => f[0].includes(s) || s.includes(f[0]) || f[1].split(" ").some(a => a && (a.includes(s) || s.includes(a))));
+  };
+  const show = s => {
+    const f = find(s);
+    if (!s.trim()) { answer.className = "answer lv-none"; answer.innerHTML = `<span class="muted">输入食物名字，看看狗狗能不能吃</span>`; return; }
+    if (!f) { answer.className = "answer lv-none"; answer.innerHTML = `<b>「${s.trim().replace(/[<>&"]/g, "")}」示例里没有</b><span class="muted">App 里有 76 种，拿不准就先别给</span>`; return; }
+    const [label, cls] = LV[f[2]];
+    answer.className = "answer " + cls;
+    answer.innerHTML = `<div style="font-weight:700">${f[0]}</div><div class="lv">${label}</div><div>${f[3]}</div><div class="src">资料来源：${f[4]}</div>`;
+  };
+  q.addEventListener("input", () => show(q.value));
+  document.getElementById("hot").innerHTML = ["葡萄", "酸奶", "鸡骨头", "无糖口香糖", "胡萝卜", "巧克力"].map(s => `<button type="button">${s}</button>`).join("");
+  document.getElementById("hot").addEventListener("click", e => { if (e.target.tagName === "BUTTON") { q.value = e.target.textContent; show(q.value); } });
+  q.value = "葡萄"; show("葡萄");
+})();
+</script>
