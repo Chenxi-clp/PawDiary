@@ -7,9 +7,11 @@
 
 ## 一、装到手机上
 
-给家人看的图文版说明：桌面 `idea/汪汪日记-使用说明.pdf`（源文件 `docs/使用说明.html`，改完用 Chrome 打印成 PDF）。
+所有和汪汪日记有关的东西都在桌面 `idea/汪汪日记app/` 里：安装包、使用说明、介绍页、画风参考、功能设想和反馈文件；代码在其中的 `PawDiary/`。
 
-安装包在桌面的 `idea/汪汪日记-1.6.apk`（约 3MB）。已经装了旧版本的手机，直接安装新版覆盖即可，记录不会丢。
+给家人看的图文版说明：`汪汪日记app/汪汪日记-使用说明.pdf`（源文件 `docs/使用说明.html`，改完用 Chrome 打印成 PDF）。手机上看的介绍页：`汪汪日记app/介绍页/汪汪日记-介绍.html`（源文件 `docs/介绍页.html`）。
+
+安装包是 `汪汪日记app/汪汪日记-1.6.apk`（约 3MB）。已经装了旧版本的手机，直接安装新版覆盖即可，记录不会丢。
 
 1. 把这个文件发到手机上，最简单的办法：电脑微信发给「文件传输助手」，手机上点开下载。
 2. 在手机上点这个文件安装。
@@ -88,7 +90,7 @@
 自己在终端里看也可以：
 
 ```bash
-cd ~/Desktop/idea/PawDiary
+cd ~/Desktop/idea/汪汪日记app/PawDiary
 git log --oneline        # 列出所有保存过的版本
 git status               # 看看现在有哪些修改还没保存
 git tag                  # 列出所有发布过的版本号
@@ -103,7 +105,7 @@ git tag                  # 列出所有发布过的版本号
 需要的工具已经装在这台 Mac 上（JDK 17、Android SDK）。在终端里：
 
 ```bash
-cd ~/Desktop/idea/PawDiary
+cd ~/Desktop/idea/汪汪日记app/PawDiary
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
 ./gradlew assembleRelease
 ```
@@ -122,7 +124,7 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
 
 ### 画风
 
-参照 `~/Desktop/idea/汪汪日记-画风/` 里的截图：粉白波点底、白卡片底下一道实色「台阶」、选中用深梅色、各类别用糖果色浅底的圆角方块图标、数字又大又粗。
+参照 `汪汪日记app/画风参考/` 里的截图：粉白波点底、白卡片底下一道实色「台阶」、选中用深梅色、各类别用糖果色浅底的圆角方块图标、数字又大又粗。
 配色和糖果色都在 `ui/theme/Theme.kt`，卡片、标题、切换条等共用样式在 `ui/common/Components.kt`，改这两个文件全 App 一起变。
 
 ### 代码结构
