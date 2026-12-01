@@ -6,7 +6,7 @@
 
 ![汪汪日记截图](docs/screenshots/overview.jpg)
 
-- 📱 **下载安装包**：[Releases](../../releases/latest)（约 3MB，Android 8.0 及以上）
+- 📱 **下载安装包**：[Releases](https://github.com/Chenxi-clp/PawDiary/releases/latest)（约 3MB，Android 8.0 及以上）
 - 🌐 **手机上看的介绍页**：https://chenxi-clp.github.io/PawDiary/
 - 🧭 **每一版怎么来的**：[产品迭代记录](docs/产品迭代记录.md)
 
@@ -71,4 +71,4 @@ export JAVA_HOME=/path/to/jdk-17
 ./gradlew assembleDebug      # 生成调试版安装包
 ```
 
-正式版要用签名证书打包，证书不在仓库里。代码结构、打包和改数据库的注意事项见 [开发说明](docs/开发说明.md)；给家人看的安装和使用说明在 [使用说明](docs/使用说明.html)。
+正式版要用签名证书打包，证书不在仓库里。代码结构、打包和改数据库的注意事项见 [开发说明](docs/开发说明.md)；给家人看的安装和使用说明在 [使用说明](https://chenxi-clp.github.io/PawDiary/使用说明.html)。
