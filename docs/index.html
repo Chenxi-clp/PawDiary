@@ -1,7 +1,9 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>汪汪日记</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Nunito:wght@800;900&display=swap">
 <style>
 /* 版式：手机优先的单栏长页；宽屏时每个功能变成「文字 + 屏幕片段」两栏。配色沿用 App 自己的：粉白波点底、深梅色、糖果色、卡片底下一道实色台阶 */
 :root {
@@ -216,9 +218,13 @@ p { margin: 0; }
 footer { text-align: center; color: var(--muted); font-size: 13px; display: grid; gap: 6px; justify-items: center; }
 footer .brand-mark { width: 40px; height: 40px; border-radius: 13px; box-shadow: 0 4px 0 var(--paw-ledge); }
 footer .brand-mark svg { width: 22px; height: 22px; }
+footer a, .install a { color: var(--fg); font-weight: 700; text-underline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
+</head>
+<body>
+
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="paw" viewBox="0 0 24 24"><g fill="currentColor"><ellipse cx="6" cy="9.5" rx="2.3" ry="2.9"/><ellipse cx="10" cy="5.6" rx="2.3" ry="2.9"/><ellipse cx="14.5" cy="5.6" rx="2.3" ry="2.9"/><ellipse cx="18.3" cy="9.6" rx="2.3" ry="2.9"/><path d="M12.2 11.2c-3.3 0-6.4 3.6-6.4 6.3 0 1.9 1.4 2.8 3 2.8 1.3 0 2.2-.6 3.4-.6s2.1.6 3.4.6c1.6 0 3-.9 3-2.8 0-2.7-3.1-6.3-6.4-6.3z"/></g></symbol>
@@ -231,7 +237,7 @@ footer .brand-mark svg { width: 22px; height: 22px; }
     <div class="hero-text">
       <div class="brand">
         <div class="brand-mark"><svg><use href="#paw"/></svg></div>
-        <span class="chip" style="background:var(--pink)">安卓 · 华为 · 1.6 版</span>
+        <span class="chip" style="background:var(--pink)">安卓 · 华为 · 1.6.1 版</span>
       </div>
       <h1>汪汪日记</h1>
       <p class="lede">狗狗的吃喝拉撒、打针体检、照片视频和每一笔花费，记在同一个地方。</p>
@@ -463,7 +469,7 @@ footer .brand-mark svg { width: 22px; height: 22px; }
         <h3>📱 安卓手机</h3>
         <p class="muted" style="font-size:14px">小米、OPPO、vivo、荣耀、三星等</p>
         <ol>
-          <li>微信收到 <b>汪汪日记-1.6.apk</b>，点开下载</li>
+          <li><a href="https://github.com/{{GH_USER}}/PawDiary/releases/latest">下载 <b>汪汪日记-1.6.1.apk</b></a>，或在微信里点开收到的安装包</li>
           <li>选「用其他应用打开」→「安装器」</li>
           <li>提示未知来源：点「设置」，打开「允许安装」</li>
           <li>提示有风险：选「继续安装」</li>
@@ -489,7 +495,8 @@ footer .brand-mark svg { width: 22px; height: 22px; }
 
   <footer>
     <div class="brand-mark"><svg><use href="#paw"/></svg></div>
-    <div><b style="color:var(--fg)">汪汪日记 1.6</b> · 支持 Android 8.0 及以上</div>
+    <div><b style="color:var(--fg)">汪汪日记 1.6.1</b> · 支持 Android 8.0 及以上</div>
+    <div><a href="https://github.com/{{GH_USER}}/PawDiary">GitHub 源码</a> · 代码由 Claude Code 编写</div>
     <div>页面里的狗狗和数字都是示例</div>
   </footer>
 </main>
@@ -638,3 +645,6 @@ footer .brand-mark svg { width: 22px; height: 22px; }
   q.value = "葡萄"; show("葡萄");
 })();
 </script>
+
+</body>
+</html>
