@@ -7,7 +7,7 @@
 ![汪汪日记截图](docs/screenshots/overview.jpg)
 
 - 📱 **下载安装包**：[Releases](../../releases/latest)（约 3MB，Android 8.0 及以上）
-- 🌐 **手机上看的介绍页**：`docs/index.html`，开启 GitHub Pages 后可以在线打开
+- 🌐 **手机上看的介绍页**：https://chenxi-clp.github.io/PawDiary/
 - 🧭 **每一版怎么来的**：[产品迭代记录](docs/产品迭代记录.md)
 
 ---
