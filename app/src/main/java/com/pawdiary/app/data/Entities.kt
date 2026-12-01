@@ -69,6 +69,11 @@ data class HealthRecord(
     val note: String = "",
 )
 
+/** 这条是不是 [older] 的「下一次」：同一类、日期更晚；疫苗还要同名（八联和狂犬各算各的） */
+fun HealthRecord.followsUp(older: HealthRecord): Boolean =
+    id != older.id && type == older.type && date.isAfter(older.date) &&
+        (type != HealthType.VACCINE || title.trim() == older.title.trim())
+
 @Entity(
     tableName = "weights",
     foreignKeys = [ForeignKey(entity = Dog::class, parentColumns = ["id"], childColumns = ["dogId"], onDelete = ForeignKey.CASCADE)],

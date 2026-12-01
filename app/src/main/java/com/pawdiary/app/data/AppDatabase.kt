@@ -169,6 +169,13 @@ suspend fun AppDatabase.saveHealthRecord(record: HealthRecord, cost: Double?) = 
             existing.copy(title = title, dueDate = next, done = existing.done && existing.dueDate == next)
         )
     }
+    if (record.id == 0L) {
+        // 这次就是之前那条的「下一次」：之前没勾掉的到期提醒算完成
+        val saved = record.copy(id = id)
+        healthDao().all(record.dogId).filter { saved.followsUp(it) }.forEach { old ->
+            reminderDao().findByHealthRecord(old.id)?.takeIf { !it.done }?.let { reminderDao().update(it.copy(done = true)) }
+        }
+    }
     if (cost != null && cost > 0) {
         expenseDao().insert(
             Expense(dogId = record.dogId, category = BuiltinCategory.MEDICAL.name, amount = cost, date = record.date, note = title)

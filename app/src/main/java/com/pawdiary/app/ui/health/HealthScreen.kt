@@ -50,6 +50,7 @@ import com.pawdiary.app.data.BodySize
 import com.pawdiary.app.data.Dog
 import com.pawdiary.app.data.HealthRecord
 import com.pawdiary.app.data.HealthType
+import com.pawdiary.app.data.followsUp
 import com.pawdiary.app.data.NeuterStatus
 import com.pawdiary.app.data.WeightRecord
 import com.pawdiary.app.data.saveHealthRecord
@@ -243,6 +244,8 @@ private fun RecordsView(
     onRepeat: (HealthType, HealthRecord?) -> Unit,
     onEditNeuter: () -> Unit,
 ) {
+    // 已经做过「下一次」的记录不再显示到期时间，不然会一直标着已过期
+    val followedUp = remember(records) { records.filter { old -> records.any { it.followsUp(old) } }.map { it.id }.toSet() }
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -261,7 +264,7 @@ private fun RecordsView(
         if (records.isEmpty()) {
             item(key = "empty") { EmptyState("💉", "还没有健康记录") }
         }
-        items(records, key = { it.id }) { record -> RecordCard(record, dog, onClick = { onEdit(record) }) }
+        items(records, key = { it.id }) { record -> RecordCard(record, dog, record.id !in followedUp, onClick = { onEdit(record) }) }
     }
 }
 
@@ -376,7 +379,7 @@ private fun DueRingCard(type: HealthType, last: HealthRecord?, modifier: Modifie
 
 /** 一条健康记录：左边彩色日期块，右边内容 */
 @Composable
-private fun RecordCard(record: HealthRecord, dog: Dog?, onClick: () -> Unit) {
+private fun RecordCard(record: HealthRecord, dog: Dog?, showNext: Boolean, onClick: () -> Unit) {
     val today = LocalDate.now()
     PawCard(Modifier.fillMaxWidth(), onClick = onClick) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
@@ -405,7 +408,7 @@ private fun RecordCard(record: HealthRecord, dog: Dog?, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                record.nextDate?.let { next ->
+                record.nextDate?.takeIf { showNext }?.let { next ->
                     val overdue = next.isBefore(today)
                     Text(
                         "下次 ${formatDate(next)} · ${dueText(next, today)}",

@@ -27,6 +27,9 @@ interface HealthDao {
     @Query("SELECT * FROM health_records WHERE dogId = :dogId ORDER BY date DESC, id DESC")
     fun observe(dogId: Long): Flow<List<HealthRecord>>
 
+    @Query("SELECT * FROM health_records WHERE dogId = :dogId")
+    suspend fun all(dogId: Long): List<HealthRecord>
+
     @Insert
     suspend fun insert(record: HealthRecord): Long
 
